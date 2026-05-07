@@ -260,6 +260,9 @@ func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserI
 	if err := s.richMenu.LinkVerifyRichMenu(ctx, lineUserID); err != nil {
 		log.Printf("link verify rich menu: %v", err)
 	}
+	if err := s.richMenu.PushPendingReviewMessage(ctx, lineUserID); err != nil {
+		log.Printf("push pending review message: %v", err)
+	}
 }
 
 func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string) {
