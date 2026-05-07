@@ -38,6 +38,7 @@ type Config struct {
 	LineChannelSecret      string
 	LineMemberRichMenuID   string
 	LineVerifyRichMenuID   string
+	LineRejectedRichMenuID string
 	LineVerifyLiffID       string
 	LineRichMenuEndpoint   string
 	RequireLineIDToken     bool
@@ -80,6 +81,7 @@ func Load() Config {
 		LineChannelSecret:      getenv("LINE_CHANNEL_SECRET", ""),
 		LineMemberRichMenuID:   getenv("LINE_MEMBER_RICH_MENU_ID", ""),
 		LineVerifyRichMenuID:   getenv("LINE_VERIFY_RICH_MENU_ID", ""),
+		LineRejectedRichMenuID: getenv("LINE_REJECTED_RICH_MENU_ID", ""),
 		LineVerifyLiffID:       getenv("LINE_VERIFY_LIFF_ID", ""),
 		LineRichMenuEndpoint:   strings.TrimRight(getenv("LINE_RICH_MENU_ENDPOINT", "https://api.line.me/v2/bot"), "/"),
 		RequireLineIDToken:     envBool("REQUIRE_LINE_ID_TOKEN", false),

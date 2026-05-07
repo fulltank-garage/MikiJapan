@@ -17,6 +17,7 @@ type RichMenuService struct {
 	channelAccessToken string
 	memberRichMenuID   string
 	verifyRichMenuID   string
+	rejectedRichMenuID string
 	verifyLiffID       string
 	endpoint           string
 	httpClient         *http.Client
@@ -27,6 +28,7 @@ func NewRichMenuService(cfg config.Config) *RichMenuService {
 		channelAccessToken: cfg.LineChannelAccessToken,
 		memberRichMenuID:   cfg.LineMemberRichMenuID,
 		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
+		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
 		verifyLiffID:       cfg.LineVerifyLiffID,
 		endpoint:           cfg.LineRichMenuEndpoint,
 		httpClient: &http.Client{
@@ -41,6 +43,10 @@ func (s *RichMenuService) LinkMemberRichMenu(ctx context.Context, lineUserID str
 
 func (s *RichMenuService) LinkVerifyRichMenu(ctx context.Context, lineUserID string) error {
 	return s.linkRichMenu(ctx, lineUserID, s.verifyRichMenuID)
+}
+
+func (s *RichMenuService) LinkRejectedRichMenu(ctx context.Context, lineUserID string) error {
+	return s.linkRichMenu(ctx, lineUserID, s.rejectedRichMenuID)
 }
 
 func (s *RichMenuService) PushPendingReviewMessage(ctx context.Context, lineUserID string) error {

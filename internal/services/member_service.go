@@ -279,6 +279,9 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 			log.Printf("push approved message: %v", err)
 		}
 	case "rejected":
+		if err := s.richMenu.LinkRejectedRichMenu(ctx, lineUserID); err != nil {
+			log.Printf("link rejected rich menu: %v", err)
+		}
 		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID); err != nil {
 			log.Printf("push rejected message: %v", err)
 		}
