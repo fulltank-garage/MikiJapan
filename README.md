@@ -129,4 +129,4 @@ LINE_VERIFY_RICH_MENU_ID=<rich menu id for pending verification>
 LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 ```
 
-After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API sends a rejected LINE message. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.
+After registration, the API links the verification rich menu. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API sends a rejected LINE message. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.

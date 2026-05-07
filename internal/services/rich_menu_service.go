@@ -43,15 +43,6 @@ func (s *RichMenuService) LinkVerifyRichMenu(ctx context.Context, lineUserID str
 	return s.linkRichMenu(ctx, lineUserID, s.verifyRichMenuID)
 }
 
-func (s *RichMenuService) PushPendingReviewMessage(ctx context.Context, lineUserID string) error {
-	message := "สมัครสำเร็จแล้วค่ะ ขณะนี้ข้อมูลของคุณอยู่ระหว่างรอตรวจสอบจากร้าน กรุณารอสักครู่"
-	if s.verifyLiffID != "" {
-		message += "\n\nตรวจสอบสถานะได้ที่ https://liff.line.me/" + s.verifyLiffID
-	}
-
-	return s.pushText(ctx, lineUserID, message)
-}
-
 func (s *RichMenuService) PushApprovedMessage(ctx context.Context, lineUserID string) error {
 	return s.pushText(ctx, lineUserID, "ข้อมูลของคุณผ่านการตรวจสอบแล้วค่ะ ตอนนี้สามารถใช้งานเมนูสมาชิกได้แล้ว")
 }
