@@ -124,10 +124,11 @@ Client-supplied `lineUserId` is useful for local testing, but production should 
 LINE_CHANNEL_ID=<your LIFF channel id>
 REQUIRE_LINE_ID_TOKEN=true
 LINE_CHANNEL_ACCESS_TOKEN=<your LINE Messaging API channel access token>
+LINE_REGISTER_RICH_MENU_ID=<rich menu id for new registrations>
 LINE_MEMBER_RICH_MENU_ID=<rich menu id for approved members>
 LINE_VERIFY_RICH_MENU_ID=<rich menu id for pending verification>
 LINE_REJECTED_RICH_MENU_ID=<rich menu id for rejected applications>
 LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 ```
 
-After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API links the rejected rich menu and sends a rejected LINE message. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.
+After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API links the rejected rich menu and sends a rejected LINE message. When an admin deletes an application, the API links the register rich menu back to that LINE user. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.

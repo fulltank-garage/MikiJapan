@@ -36,6 +36,7 @@ type Config struct {
 	LineChannelID          string
 	LineChannelAccessToken string
 	LineChannelSecret      string
+	LineRegisterRichMenuID string
 	LineMemberRichMenuID   string
 	LineVerifyRichMenuID   string
 	LineRejectedRichMenuID string
@@ -79,6 +80,7 @@ func Load() Config {
 		LineChannelID:          getenv("LINE_CHANNEL_ID", ""),
 		LineChannelAccessToken: getenv("LINE_CHANNEL_ACCESS_TOKEN", ""),
 		LineChannelSecret:      getenv("LINE_CHANNEL_SECRET", ""),
+		LineRegisterRichMenuID: getenv("LINE_REGISTER_RICH_MENU_ID", ""),
 		LineMemberRichMenuID:   getenv("LINE_MEMBER_RICH_MENU_ID", ""),
 		LineVerifyRichMenuID:   getenv("LINE_VERIFY_RICH_MENU_ID", ""),
 		LineRejectedRichMenuID: getenv("LINE_REJECTED_RICH_MENU_ID", ""),

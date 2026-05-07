@@ -48,6 +48,7 @@ func New(deps Dependencies) *gin.Engine {
 	members := api.Group("/members", middleware.AdminAuth(deps.AuthService))
 	members.GET("", memberHandler.ListApplications)
 	members.PATCH("/:id/status", memberHandler.UpdateStatus)
+	members.DELETE("/:id", memberHandler.DeleteApplication)
 
 	return engine
 }

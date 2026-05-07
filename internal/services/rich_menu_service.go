@@ -15,6 +15,7 @@ import (
 
 type RichMenuService struct {
 	channelAccessToken string
+	registerRichMenuID string
 	memberRichMenuID   string
 	verifyRichMenuID   string
 	rejectedRichMenuID string
@@ -26,6 +27,7 @@ type RichMenuService struct {
 func NewRichMenuService(cfg config.Config) *RichMenuService {
 	return &RichMenuService{
 		channelAccessToken: cfg.LineChannelAccessToken,
+		registerRichMenuID: cfg.LineRegisterRichMenuID,
 		memberRichMenuID:   cfg.LineMemberRichMenuID,
 		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
 		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
@@ -35,6 +37,10 @@ func NewRichMenuService(cfg config.Config) *RichMenuService {
 			Timeout: 8 * time.Second,
 		},
 	}
+}
+
+func (s *RichMenuService) LinkRegisterRichMenu(ctx context.Context, lineUserID string) error {
+	return s.linkRichMenu(ctx, lineUserID, s.registerRichMenuID)
 }
 
 func (s *RichMenuService) LinkMemberRichMenu(ctx context.Context, lineUserID string) error {

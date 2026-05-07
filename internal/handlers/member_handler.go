@@ -44,3 +44,12 @@ func (h *MemberHandler) UpdateStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, member)
 }
+
+func (h *MemberHandler) DeleteApplication(c *gin.Context) {
+	if err := h.memberService.DeleteApplication(c.Request.Context(), c.Param("id")); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

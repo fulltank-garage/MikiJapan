@@ -252,6 +252,43 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 	return &response, nil
 }
 
+func (s *MemberService) DeleteApplication(ctx context.Context, id string) error {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return validationError("ไม่พบรหัสใบสมัคร")
+	}
+
+	member, err := s.repo.FindByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return notFoundError("ไม่พบข้อมูลการสมัคร")
+		}
+		return err
+	}
+
+	lineUserID := ""
+	if member.LineUserID != nil {
+		lineUserID = *member.LineUserID
+	}
+
+	if err := s.repo.Delete(member); err != nil {
+		return err
+	}
+
+	if lineUserID != "" {
+		_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
+		s.syncLineAfterDeletion(ctx, lineUserID)
+	}
+
+	if member.StorefrontImagePath != "" {
+		if err := os.Remove(member.StorefrontImagePath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("remove storefront image: %v", err)
+		}
+	}
+
+	return nil
+}
+
 func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserID string) {
 	if s.richMenu == nil {
 		return
@@ -285,6 +322,16 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID); err != nil {
 			log.Printf("push rejected message: %v", err)
 		}
+	}
+}
+
+func (s *MemberService) syncLineAfterDeletion(ctx context.Context, lineUserID string) {
+	if s.richMenu == nil {
+		return
+	}
+
+	if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
+		log.Printf("link register rich menu: %v", err)
 	}
 }
 
