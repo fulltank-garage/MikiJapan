@@ -35,7 +35,10 @@ type Config struct {
 
 	LineChannelID          string
 	LineChannelAccessToken string
+	LineChannelSecret      string
 	LineMemberRichMenuID   string
+	LineVerifyRichMenuID   string
+	LineVerifyLiffID       string
 	LineRichMenuEndpoint   string
 	RequireLineIDToken     bool
 	LineVerifyEndpoint     string
@@ -74,7 +77,10 @@ func Load() Config {
 
 		LineChannelID:          getenv("LINE_CHANNEL_ID", ""),
 		LineChannelAccessToken: getenv("LINE_CHANNEL_ACCESS_TOKEN", ""),
+		LineChannelSecret:      getenv("LINE_CHANNEL_SECRET", ""),
 		LineMemberRichMenuID:   getenv("LINE_MEMBER_RICH_MENU_ID", ""),
+		LineVerifyRichMenuID:   getenv("LINE_VERIFY_RICH_MENU_ID", ""),
+		LineVerifyLiffID:       getenv("LINE_VERIFY_LIFF_ID", ""),
 		LineRichMenuEndpoint:   strings.TrimRight(getenv("LINE_RICH_MENU_ENDPOINT", "https://api.line.me/v2/bot"), "/"),
 		RequireLineIDToken:     envBool("REQUIRE_LINE_ID_TOKEN", false),
 		LineVerifyEndpoint:     getenv("LINE_VERIFY_ENDPOINT", "https://api.line.me/oauth2/v2.1/verify"),

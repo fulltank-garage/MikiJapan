@@ -125,6 +125,8 @@ LINE_CHANNEL_ID=<your LIFF channel id>
 REQUIRE_LINE_ID_TOKEN=true
 LINE_CHANNEL_ACCESS_TOKEN=<your LINE Messaging API channel access token>
 LINE_MEMBER_RICH_MENU_ID=<rich menu id for approved members>
+LINE_VERIFY_RICH_MENU_ID=<rich menu id for pending verification>
+LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 ```
 
-When an admin updates an application to `approved`, the API links the member rich menu to that LINE user through the LINE Messaging API. If `LINE_CHANNEL_ACCESS_TOKEN` or `LINE_MEMBER_RICH_MENU_ID` is missing, the approval still works but LINE keeps the current rich menu.
+After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API sends a rejected LINE message. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.

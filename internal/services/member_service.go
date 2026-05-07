@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/url"
 	"os"
@@ -141,6 +142,7 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 	response := memberToResponse(member)
 	if member.LineUserID != nil {
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
+		s.syncLineAfterRegistration(ctx, *member.LineUserID)
 	}
 
 	return &response, nil
@@ -244,14 +246,43 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		_ = s.cache.Delete(ctx, memberCacheKey(*member.LineUserID))
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
 
-		if status == "approved" && s.richMenu != nil {
-			if err := s.richMenu.LinkMemberRichMenu(ctx, *member.LineUserID); err != nil {
-				return nil, err
-			}
-		}
+		s.syncLineAfterStatusChange(ctx, *member.LineUserID, status)
 	}
 
 	return &response, nil
+}
+
+func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserID string) {
+	if s.richMenu == nil {
+		return
+	}
+
+	if err := s.richMenu.LinkVerifyRichMenu(ctx, lineUserID); err != nil {
+		log.Printf("link verify rich menu: %v", err)
+	}
+	if err := s.richMenu.PushPendingReviewMessage(ctx, lineUserID); err != nil {
+		log.Printf("push pending review message: %v", err)
+	}
+}
+
+func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string) {
+	if s.richMenu == nil {
+		return
+	}
+
+	switch status {
+	case "approved":
+		if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
+			log.Printf("link member rich menu: %v", err)
+		}
+		if err := s.richMenu.PushApprovedMessage(ctx, lineUserID); err != nil {
+			log.Printf("push approved message: %v", err)
+		}
+	case "rejected":
+		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID); err != nil {
+			log.Printf("push rejected message: %v", err)
+		}
+	}
 }
 
 func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) error {
