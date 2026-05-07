@@ -1,0 +1,342 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	"github.com/fulltank-garage/mikijapan-api/internal/cache"
+	"github.com/fulltank-garage/mikijapan-api/internal/config"
+	"github.com/fulltank-garage/mikijapan-api/internal/models"
+	"github.com/fulltank-garage/mikijapan-api/internal/repositories"
+)
+
+var digitsOnly = regexp.MustCompile(`\D+`)
+
+type RegisterMemberInput struct {
+	FirstName       string
+	LastName        string
+	Nickname        string
+	Phone           string
+	CitizenID       string
+	ShopPageURL     string
+	StorefrontImage *multipart.FileHeader
+
+	LineUserID      string
+	LineIDToken     string
+	LineDisplayName string
+	LinePictureURL  string
+}
+
+type MemberResponse struct {
+	ID string `json:"id,omitempty"`
+
+	FirstName   string `json:"firstName"`
+	LastName    string `json:"lastName"`
+	Nickname    string `json:"nickname"`
+	Phone       string `json:"phone"`
+	CitizenID   string `json:"citizenId"`
+	ShopPageURL string `json:"shopPageUrl"`
+
+	StorefrontImage    string `json:"storefrontImage,omitempty"`
+	StorefrontImageURL string `json:"storefrontImageUrl,omitempty"`
+	Status             string `json:"status,omitempty"`
+	LineUserID         string `json:"lineUserId,omitempty"`
+}
+
+type MemberService struct {
+	cfg          config.Config
+	repo         *repositories.MemberRepository
+	cache        *cache.Store
+	lineVerifier *LineVerifier
+}
+
+func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier) *MemberService {
+	return &MemberService{
+		cfg:          cfg,
+		repo:         repo,
+		cache:        cacheStore,
+		lineVerifier: lineVerifier,
+	}
+}
+
+func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput) (*MemberResponse, error) {
+	input.FirstName = strings.TrimSpace(input.FirstName)
+	input.LastName = strings.TrimSpace(input.LastName)
+	input.Nickname = strings.TrimSpace(input.Nickname)
+	input.Phone = digitsOnly.ReplaceAllString(input.Phone, "")
+	input.CitizenID = digitsOnly.ReplaceAllString(input.CitizenID, "")
+	input.ShopPageURL = strings.TrimSpace(input.ShopPageURL)
+
+	if err := validateRegisterInput(input, s.cfg.MaxUploadBytes); err != nil {
+		return nil, err
+	}
+
+	lineProfile, err := s.lineVerifier.Resolve(ctx, input.LineUserID, input.LineIDToken, input.LineDisplayName, input.LinePictureURL)
+	if err != nil {
+		return nil, err
+	}
+
+	if existing, err := s.repo.FindConflict(lineProfile.UserID, input.CitizenID, input.Phone); err != nil {
+		return nil, err
+	} else if existing != nil {
+		return nil, &ServiceError{
+			Kind:    ErrDuplicateMember,
+			Message: "ผู้ใช้นี้ลงทะเบียนแล้ว",
+		}
+	}
+
+	imagePath, imageURL, err := s.saveStorefrontImage(input.StorefrontImage)
+	if err != nil {
+		return nil, err
+	}
+
+	var lineUserID *string
+	if lineProfile.UserID != "" {
+		lineUserID = &lineProfile.UserID
+	}
+
+	member := &models.RegisteredMember{
+		LineUserID:          lineUserID,
+		LineDisplayName:     lineProfile.DisplayName,
+		LinePictureURL:      lineProfile.PictureURL,
+		FirstName:           input.FirstName,
+		LastName:            input.LastName,
+		Nickname:            input.Nickname,
+		Phone:               input.Phone,
+		CitizenID:           input.CitizenID,
+		ShopPageURL:         input.ShopPageURL,
+		StorefrontImagePath: imagePath,
+		StorefrontImageURL:  imageURL,
+		Status:              "pending",
+	}
+
+	if err := s.repo.Create(member); err != nil {
+		_ = os.Remove(imagePath)
+		if isDuplicateKey(err) {
+			return nil, &ServiceError{
+				Kind:    ErrDuplicateMember,
+				Message: "ผู้ใช้นี้ลงทะเบียนแล้ว",
+				Err:     err,
+			}
+		}
+
+		return nil, err
+	}
+
+	response := memberToResponse(member)
+	if member.LineUserID != nil {
+		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
+	}
+
+	return &response, nil
+}
+
+func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id string) (*MemberResponse, error) {
+	lineProfile, err := s.lineVerifier.Resolve(ctx, lineUserID, lineIDToken, "", "")
+	if err != nil {
+		return nil, err
+	}
+
+	if lineProfile.UserID != "" {
+		cacheKey := memberCacheKey(lineProfile.UserID)
+		var cached MemberResponse
+		if ok, err := s.cache.GetJSON(ctx, cacheKey, &cached); err == nil && ok {
+			return &cached, nil
+		}
+
+		member, err := s.repo.FindByLineUserID(lineProfile.UserID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, notFoundError("ไม่พบข้อมูลสมาชิกของ LINE userId นี้")
+			}
+			return nil, err
+		}
+
+		response := memberToResponse(member)
+		_ = s.cache.SetJSON(ctx, cacheKey, response)
+		return &response, nil
+	}
+
+	if strings.TrimSpace(id) != "" {
+		member, err := s.repo.FindByID(strings.TrimSpace(id))
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, notFoundError("ไม่พบข้อมูลสมาชิก")
+			}
+			return nil, err
+		}
+
+		response := memberToResponse(member)
+		return &response, nil
+	}
+
+	if s.cfg.AllowProfileFallback {
+		member, err := s.repo.FindLatest()
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, notFoundError("ยังไม่มีข้อมูลสมาชิก")
+			}
+			return nil, err
+		}
+
+		response := memberToResponse(member)
+		return &response, nil
+	}
+
+	return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
+}
+
+func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) error {
+	if input.FirstName == "" {
+		return validationError("กรุณากรอกชื่อ")
+	}
+	if input.LastName == "" {
+		return validationError("กรุณากรอกนามสกุล")
+	}
+	if input.Nickname == "" {
+		return validationError("กรุณากรอกชื่อเล่น")
+	}
+	if len(input.Phone) < 9 || len(input.Phone) > 10 {
+		return validationError("กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก")
+	}
+	if len(input.CitizenID) != 13 {
+		return validationError("กรุณากรอกเลขบัตรประชาชน 13 หลัก")
+	}
+	if !isHTTPURL(input.ShopPageURL) {
+		return validationError("กรุณากรอกลิงก์ร้าน/เพจให้ถูกต้อง")
+	}
+	if input.StorefrontImage == nil {
+		return validationError("กรุณาอัปโหลดรูปหน้าร้าน")
+	}
+	if input.StorefrontImage.Size > maxUploadBytes {
+		return validationError(fmt.Sprintf("รูปภาพต้องมีขนาดไม่เกิน %dMB", maxUploadBytes/1024/1024))
+	}
+	if !isAllowedImage(input.StorefrontImage) {
+		return validationError("ไฟล์ต้องเป็นรูปภาพเท่านั้น")
+	}
+
+	return nil
+}
+
+func (s *MemberService) saveStorefrontImage(fileHeader *multipart.FileHeader) (string, string, error) {
+	src, err := fileHeader.Open()
+	if err != nil {
+		return "", "", err
+	}
+	defer src.Close()
+
+	ext := imageExtension(fileHeader)
+	month := time.Now().UTC().Format("200601")
+	filename := uuid.NewString() + ext
+	targetDir := filepath.Join(s.cfg.UploadDir, "storefronts", month)
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return "", "", err
+	}
+
+	targetPath := filepath.Join(targetDir, filename)
+	dst, err := os.Create(targetPath)
+	if err != nil {
+		return "", "", err
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, src); err != nil {
+		return "", "", err
+	}
+
+	publicPath := path.Join("uploads", "storefronts", month, filename)
+	publicURL := s.cfg.BaseURL + "/" + publicPath
+
+	return filepath.ToSlash(targetPath), publicURL, nil
+}
+
+func memberToResponse(member *models.RegisteredMember) MemberResponse {
+	lineUserID := ""
+	if member.LineUserID != nil {
+		lineUserID = *member.LineUserID
+	}
+
+	return MemberResponse{
+		ID:                 member.ID,
+		FirstName:          member.FirstName,
+		LastName:           member.LastName,
+		Nickname:           member.Nickname,
+		Phone:              member.Phone,
+		CitizenID:          member.CitizenID,
+		ShopPageURL:        member.ShopPageURL,
+		StorefrontImage:    member.StorefrontImageURL,
+		StorefrontImageURL: member.StorefrontImageURL,
+		Status:             member.Status,
+		LineUserID:         lineUserID,
+	}
+}
+
+func isHTTPURL(value string) bool {
+	parsed, err := url.ParseRequestURI(value)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return false
+	}
+
+	return parsed.Scheme == "http" || parsed.Scheme == "https"
+}
+
+func isAllowedImage(fileHeader *multipart.FileHeader) bool {
+	contentType := strings.ToLower(strings.TrimSpace(fileHeader.Header.Get("Content-Type")))
+	if strings.HasPrefix(contentType, "image/") {
+		return true
+	}
+
+	switch strings.ToLower(filepath.Ext(fileHeader.Filename)) {
+	case ".jpg", ".jpeg", ".png", ".webp", ".gif":
+		return true
+	default:
+		return false
+	}
+}
+
+func imageExtension(fileHeader *multipart.FileHeader) string {
+	switch strings.ToLower(strings.TrimSpace(fileHeader.Header.Get("Content-Type"))) {
+	case "image/jpeg", "image/jpg":
+		return ".jpg"
+	case "image/png":
+		return ".png"
+	case "image/webp":
+		return ".webp"
+	case "image/gif":
+		return ".gif"
+	}
+
+	switch strings.ToLower(filepath.Ext(fileHeader.Filename)) {
+	case ".jpg", ".jpeg":
+		return ".jpg"
+	case ".png":
+		return ".png"
+	case ".webp":
+		return ".webp"
+	case ".gif":
+		return ".gif"
+	default:
+		return ".jpg"
+	}
+}
+
+func memberCacheKey(lineUserID string) string {
+	return "members:line:" + lineUserID
+}
+
+func isDuplicateKey(err error) bool {
+	return strings.Contains(strings.ToLower(err.Error()), "duplicate key")
+}
