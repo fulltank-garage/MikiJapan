@@ -61,14 +61,16 @@ type MemberService struct {
 	repo         *repositories.MemberRepository
 	cache        *cache.Store
 	lineVerifier *LineVerifier
+	richMenu     *RichMenuService
 }
 
-func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier) *MemberService {
+func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService) *MemberService {
 	return &MemberService{
 		cfg:          cfg,
 		repo:         repo,
 		cache:        cacheStore,
 		lineVerifier: lineVerifier,
+		richMenu:     richMenu,
 	}
 }
 
@@ -241,6 +243,12 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 	if member.LineUserID != nil {
 		_ = s.cache.Delete(ctx, memberCacheKey(*member.LineUserID))
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
+
+		if status == "approved" && s.richMenu != nil {
+			if err := s.richMenu.LinkMemberRichMenu(ctx, *member.LineUserID); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	return &response, nil

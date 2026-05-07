@@ -123,4 +123,8 @@ Client-supplied `lineUserId` is useful for local testing, but production should 
 ```bash
 LINE_CHANNEL_ID=<your LIFF channel id>
 REQUIRE_LINE_ID_TOKEN=true
+LINE_CHANNEL_ACCESS_TOKEN=<your LINE Messaging API channel access token>
+LINE_MEMBER_RICH_MENU_ID=<rich menu id for approved members>
 ```
+
+When an admin updates an application to `approved`, the API links the member rich menu to that LINE user through the LINE Messaging API. If `LINE_CHANNEL_ACCESS_TOKEN` or `LINE_MEMBER_RICH_MENU_ID` is missing, the approval still works but LINE keeps the current rich menu.

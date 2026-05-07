@@ -33,10 +33,13 @@ type Config struct {
 	UploadDir      string
 	MaxUploadBytes int64
 
-	LineChannelID        string
-	RequireLineIDToken   bool
-	LineVerifyEndpoint   string
-	AllowProfileFallback bool
+	LineChannelID          string
+	LineChannelAccessToken string
+	LineMemberRichMenuID   string
+	LineRichMenuEndpoint   string
+	RequireLineIDToken     bool
+	LineVerifyEndpoint     string
+	AllowProfileFallback   bool
 }
 
 func Load() Config {
@@ -69,10 +72,13 @@ func Load() Config {
 		UploadDir:      getenv("UPLOAD_DIR", "uploads"),
 		MaxUploadBytes: int64(maxUploadMB) * 1024 * 1024,
 
-		LineChannelID:        getenv("LINE_CHANNEL_ID", ""),
-		RequireLineIDToken:   envBool("REQUIRE_LINE_ID_TOKEN", false),
-		LineVerifyEndpoint:   getenv("LINE_VERIFY_ENDPOINT", "https://api.line.me/oauth2/v2.1/verify"),
-		AllowProfileFallback: envBool("ALLOW_PROFILE_WITHOUT_LINE_ID", false),
+		LineChannelID:          getenv("LINE_CHANNEL_ID", ""),
+		LineChannelAccessToken: getenv("LINE_CHANNEL_ACCESS_TOKEN", ""),
+		LineMemberRichMenuID:   getenv("LINE_MEMBER_RICH_MENU_ID", ""),
+		LineRichMenuEndpoint:   strings.TrimRight(getenv("LINE_RICH_MENU_ENDPOINT", "https://api.line.me/v2/bot"), "/"),
+		RequireLineIDToken:     envBool("REQUIRE_LINE_ID_TOKEN", false),
+		LineVerifyEndpoint:     getenv("LINE_VERIFY_ENDPOINT", "https://api.line.me/oauth2/v2.1/verify"),
+		AllowProfileFallback:   envBool("ALLOW_PROFILE_WITHOUT_LINE_ID", false),
 	}
 }
 

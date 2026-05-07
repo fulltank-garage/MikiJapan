@@ -35,7 +35,8 @@ func main() {
 	customerRepo := repositories.NewCustomerRepository(db)
 
 	lineVerifier := services.NewLineVerifier(cfg)
-	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier)
+	richMenuService := services.NewRichMenuService(cfg)
+	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService)
 	authService := services.NewAuthService(cfg)
 	customerService := services.NewCustomerService(customerRepo, cacheStore)
 
