@@ -34,5 +34,13 @@ func Connect(cfg config.Config) (*gorm.DB, error) {
 		return nil, err
 	}
 
+	result := db.Unscoped().Where("deleted_at IS NOT NULL").Delete(&models.RegisteredMember{})
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	if result.RowsAffected > 0 {
+		log.Printf("purged soft-deleted members: %d", result.RowsAffected)
+	}
+
 	return db, nil
 }

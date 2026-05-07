@@ -75,5 +75,5 @@ func (r *MemberRepository) Save(member *models.RegisteredMember) error {
 }
 
 func (r *MemberRepository) Delete(member *models.RegisteredMember) error {
-	return r.db.Delete(member).Error
+	return r.db.Unscoped().Delete(member).Error
 }
