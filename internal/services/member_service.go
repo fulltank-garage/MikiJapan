@@ -199,6 +199,53 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 	return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
 }
 
+func (s *MemberService) ListApplications(ctx context.Context) ([]MemberResponse, error) {
+	members, err := s.repo.List()
+	if err != nil {
+		return nil, err
+	}
+
+	response := make([]MemberResponse, 0, len(members))
+	for _, member := range members {
+		response = append(response, memberToResponse(&member))
+	}
+
+	return response, nil
+}
+
+func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, status string) (*MemberResponse, error) {
+	id = strings.TrimSpace(id)
+	status = strings.TrimSpace(status)
+
+	if id == "" {
+		return nil, validationError("ไม่พบรหัสใบสมัคร")
+	}
+	if !allowedMemberStatus(status) {
+		return nil, validationError("สถานะใบสมัครไม่ถูกต้อง")
+	}
+
+	member, err := s.repo.FindByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, notFoundError("ไม่พบข้อมูลการสมัคร")
+		}
+		return nil, err
+	}
+
+	member.Status = status
+	if err := s.repo.Save(member); err != nil {
+		return nil, err
+	}
+
+	response := memberToResponse(member)
+	if member.LineUserID != nil {
+		_ = s.cache.Delete(ctx, memberCacheKey(*member.LineUserID))
+		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
+	}
+
+	return &response, nil
+}
+
 func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) error {
 	if input.FirstName == "" {
 		return validationError("กรุณากรอกชื่อ")
@@ -229,6 +276,15 @@ func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) erro
 	}
 
 	return nil
+}
+
+func allowedMemberStatus(value string) bool {
+	switch value {
+	case "pending", "approved", "rejected":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *MemberService) saveStorefrontImage(fileHeader *multipart.FileHeader) (string, string, error) {

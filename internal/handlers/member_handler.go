@@ -1,0 +1,46 @@
+package handlers
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/fulltank-garage/mikijapan-api/internal/httpx"
+	"github.com/fulltank-garage/mikijapan-api/internal/services"
+)
+
+type MemberHandler struct {
+	memberService *services.MemberService
+}
+
+func NewMemberHandler(memberService *services.MemberService) *MemberHandler {
+	return &MemberHandler{memberService: memberService}
+}
+
+func (h *MemberHandler) ListApplications(c *gin.Context) {
+	members, err := h.memberService.ListApplications(c.Request.Context())
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, members)
+}
+
+func (h *MemberHandler) UpdateStatus(c *gin.Context) {
+	var input struct {
+		Status string `json:"status"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		httpx.BadRequest(c, "รูปแบบข้อมูลสถานะไม่ถูกต้อง")
+		return
+	}
+
+	member, err := h.memberService.UpdateApplicationStatus(c.Request.Context(), c.Param("id"), input.Status)
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, member)
+}

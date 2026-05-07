@@ -26,6 +26,7 @@ func New(deps Dependencies) *gin.Engine {
 	healthHandler := handlers.NewHealthHandler()
 	authHandler := handlers.NewAuthHandler(deps.MemberService, deps.AuthService)
 	customerHandler := handlers.NewCustomerHandler(deps.CustomerService)
+	memberHandler := handlers.NewMemberHandler(deps.MemberService)
 
 	engine.GET("/health", healthHandler.Check)
 
@@ -43,6 +44,10 @@ func New(deps Dependencies) *gin.Engine {
 	customers.POST("", customerHandler.Create)
 	customers.PUT("/:id", customerHandler.Update)
 	customers.DELETE("/:id", customerHandler.Delete)
+
+	members := api.Group("/members", middleware.AdminAuth(deps.AuthService))
+	members.GET("", memberHandler.ListApplications)
+	members.PATCH("/:id/status", memberHandler.UpdateStatus)
 
 	return engine
 }
