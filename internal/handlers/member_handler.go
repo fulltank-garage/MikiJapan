@@ -27,6 +27,16 @@ func (h *MemberHandler) ListApplications(c *gin.Context) {
 	c.JSON(http.StatusOK, members)
 }
 
+func (h *MemberHandler) ListMembers(c *gin.Context) {
+	members, err := h.memberService.ListMembers(c.Request.Context())
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, members)
+}
+
 func (h *MemberHandler) UpdateStatus(c *gin.Context) {
 	var input struct {
 		Status string `json:"status"`
@@ -43,6 +53,15 @@ func (h *MemberHandler) UpdateStatus(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, member)
+}
+
+func (h *MemberHandler) DeleteMember(c *gin.Context) {
+	if err := h.memberService.DeleteMember(c.Request.Context(), c.Param("id")); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 }
 
 func (h *MemberHandler) DeleteApplication(c *gin.Context) {

@@ -97,7 +97,16 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 		return nil, err
 	}
 
-	if existing, err := s.repo.FindConflict(lineProfile.UserID, input.CitizenID, input.Phone); err != nil {
+	if existing, err := s.repo.FindMemberConflict(lineProfile.UserID, input.CitizenID, input.Phone); err != nil {
+		return nil, err
+	} else if existing != nil {
+		return nil, &ServiceError{
+			Kind:    ErrDuplicateMember,
+			Message: "ผู้ใช้นี้ลงทะเบียนแล้ว",
+		}
+	}
+
+	if existing, err := s.repo.FindApplicationConflict(lineProfile.UserID, input.CitizenID, input.Phone); err != nil {
 		return nil, err
 	} else if existing != nil {
 		return nil, &ServiceError{
@@ -116,7 +125,7 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 		lineUserID = &lineProfile.UserID
 	}
 
-	member := &models.RegisteredMember{
+	application := &models.MemberApplication{
 		LineUserID:          lineUserID,
 		LineDisplayName:     lineProfile.DisplayName,
 		LinePictureURL:      lineProfile.PictureURL,
@@ -131,7 +140,7 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 		Status:              "pending",
 	}
 
-	if err := s.repo.Create(member); err != nil {
+	if err := s.repo.CreateApplication(application); err != nil {
 		_ = os.Remove(imagePath)
 		if isDuplicateKey(err) {
 			return nil, &ServiceError{
@@ -144,11 +153,10 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 		return nil, err
 	}
 
-	response := memberToResponse(member)
+	response := applicationToResponse(application)
 	s.publishMemberEvent("member_application.created", response)
-	if member.LineUserID != nil {
-		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
-		s.syncLineAfterRegistration(ctx, *member.LineUserID)
+	if application.LineUserID != nil {
+		s.syncLineAfterRegistration(ctx, *application.LineUserID)
 	}
 
 	return &response, nil
@@ -167,7 +175,7 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 			return &cached, nil
 		}
 
-		member, err := s.repo.FindByLineUserID(lineProfile.UserID)
+		member, err := s.repo.FindMemberByLineUserID(lineProfile.UserID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, notFoundError("ไม่พบข้อมูลสมาชิกของ LINE userId นี้")
@@ -181,7 +189,7 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 	}
 
 	if strings.TrimSpace(id) != "" {
-		member, err := s.repo.FindByID(strings.TrimSpace(id))
+		member, err := s.repo.FindMemberByID(strings.TrimSpace(id))
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, notFoundError("ไม่พบข้อมูลสมาชิก")
@@ -194,7 +202,7 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 	}
 
 	if s.cfg.AllowProfileFallback {
-		member, err := s.repo.FindLatest()
+		member, err := s.repo.FindLatestMember()
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, notFoundError("ยังไม่มีข้อมูลสมาชิก")
@@ -210,7 +218,21 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 }
 
 func (s *MemberService) ListApplications(ctx context.Context) ([]MemberResponse, error) {
-	members, err := s.repo.List()
+	applications, err := s.repo.ListApplications()
+	if err != nil {
+		return nil, err
+	}
+
+	response := make([]MemberResponse, 0, len(applications))
+	for _, application := range applications {
+		response = append(response, applicationToResponse(&application))
+	}
+
+	return response, nil
+}
+
+func (s *MemberService) ListMembers(ctx context.Context) ([]MemberResponse, error) {
+	members, err := s.repo.ListMembers()
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +256,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		return nil, validationError("สถานะใบสมัครไม่ถูกต้อง")
 	}
 
-	member, err := s.repo.FindByID(id)
+	application, err := s.repo.FindApplicationByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, notFoundError("ไม่พบข้อมูลการสมัคร")
@@ -243,55 +265,66 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 	}
 
 	if status == "rejected" {
-		member.Status = status
-		response := memberToResponse(member)
+		application.Status = status
+		response := applicationToResponse(application)
 		lineUserID := ""
-		if member.LineUserID != nil {
-			lineUserID = *member.LineUserID
+		if application.LineUserID != nil {
+			lineUserID = *application.LineUserID
 		}
 
-		if err := s.repo.Delete(member); err != nil {
+		if err := s.repo.DeleteApplication(application); err != nil {
 			return nil, err
 		}
 
 		if lineUserID != "" {
 			_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
-			s.syncLineAfterStatusChange(ctx, lineUserID, status, member)
+			s.syncLineAfterStatusChange(ctx, lineUserID, status, application)
 		}
 
-		removeStorefrontImage(member.StorefrontImagePath)
+		removeStorefrontImage(application.StorefrontImagePath)
 		s.publishMemberEvent("member_application.deleted", response)
 
 		return &response, nil
 	}
 
-	member.Status = status
-	if err := s.repo.Save(member); err != nil {
+	if status == "approved" {
+		application.Status = status
+		member, err := s.repo.ApproveApplication(application)
+		if err != nil {
+			return nil, err
+		}
+
+		response := memberToResponse(member)
+		if application.LineUserID != nil {
+			_ = s.cache.Delete(ctx, memberCacheKey(*application.LineUserID))
+			s.syncLineAfterStatusChange(ctx, *application.LineUserID, status, application)
+		}
+		s.publishMemberEvent("member_application.updated", response)
+
+		return &response, nil
+	}
+
+	application.Status = status
+	if err := s.repo.SaveApplication(application); err != nil {
 		return nil, err
 	}
 
-	response := memberToResponse(member)
-	if member.LineUserID != nil {
-		_ = s.cache.Delete(ctx, memberCacheKey(*member.LineUserID))
-		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
-
-		s.syncLineAfterStatusChange(ctx, *member.LineUserID, status, member)
-	}
+	response := applicationToResponse(application)
 	s.publishMemberEvent("member_application.updated", response)
 
 	return &response, nil
 }
 
-func (s *MemberService) DeleteApplication(ctx context.Context, id string) error {
+func (s *MemberService) DeleteMember(ctx context.Context, id string) error {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return validationError("ไม่พบรหัสใบสมัคร")
 	}
 
-	member, err := s.repo.FindByID(id)
+	member, err := s.repo.FindMemberByID(id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return notFoundError("ไม่พบข้อมูลการสมัคร")
+			return notFoundError("ไม่พบข้อมูลสมาชิก")
 		}
 		return err
 	}
@@ -301,7 +334,7 @@ func (s *MemberService) DeleteApplication(ctx context.Context, id string) error 
 		lineUserID = *member.LineUserID
 	}
 
-	if err := s.repo.Delete(member); err != nil {
+	if err := s.repo.DeleteMemberWithApplication(member); err != nil {
 		return err
 	}
 
@@ -312,6 +345,40 @@ func (s *MemberService) DeleteApplication(ctx context.Context, id string) error 
 
 	removeStorefrontImage(member.StorefrontImagePath)
 	s.publishMemberEvent("member_application.deleted", memberToResponse(member))
+
+	return nil
+}
+
+func (s *MemberService) DeleteApplication(ctx context.Context, id string) error {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return validationError("ไม่พบรหัสใบสมัคร")
+	}
+
+	application, err := s.repo.FindApplicationByID(id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return notFoundError("ไม่พบข้อมูลการสมัคร")
+		}
+		return err
+	}
+
+	lineUserID := ""
+	if application.LineUserID != nil {
+		lineUserID = *application.LineUserID
+	}
+
+	if err := s.repo.DeleteApplication(application); err != nil {
+		return err
+	}
+
+	if lineUserID != "" {
+		_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
+		s.syncLineAfterDeletion(ctx, lineUserID)
+	}
+
+	removeStorefrontImage(application.StorefrontImagePath)
+	s.publishMemberEvent("member_application.deleted", applicationToResponse(application))
 
 	return nil
 }
@@ -350,7 +417,7 @@ func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserI
 	}
 }
 
-func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string, member *models.RegisteredMember) {
+func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string, application *models.MemberApplication) {
 	if s.richMenu == nil {
 		return
 	}
@@ -360,7 +427,7 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 		if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
 			log.Printf("link member rich menu: %v", err)
 		}
-		cardImage, err := s.generateApprovedCard(member)
+		cardImage, err := s.generateApprovedCard(application)
 		if err != nil {
 			log.Printf("generate approved member card: %v", err)
 		}
@@ -387,7 +454,7 @@ func (s *MemberService) syncLineAfterDeletion(ctx context.Context, lineUserID st
 	}
 }
 
-func (s *MemberService) generateApprovedCard(member *models.RegisteredMember) (MemberCardImageResult, error) {
+func (s *MemberService) generateApprovedCard(application *models.MemberApplication) (MemberCardImageResult, error) {
 	if s.memberCard == nil {
 		return MemberCardImageResult{
 			ImageURL:   s.cfg.BaseURL + "/assets/line/registration-success.png",
@@ -395,11 +462,11 @@ func (s *MemberService) generateApprovedCard(member *models.RegisteredMember) (M
 		}, nil
 	}
 
-	customerName := strings.Join(strings.Fields(member.FirstName+" "+member.LastName), " ")
+	customerName := strings.Join(strings.Fields(application.FirstName+" "+application.LastName), " ")
 	if customerName == "" {
-		customerName = member.Nickname
+		customerName = application.Nickname
 	}
-	return s.memberCard.Generate(member.ID, customerName)
+	return s.memberCard.Generate(application.ID, customerName)
 }
 
 func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) error {
@@ -475,7 +542,28 @@ func (s *MemberService) saveStorefrontImage(fileHeader *multipart.FileHeader) (s
 	return filepath.ToSlash(targetPath), publicURL, nil
 }
 
-func memberToResponse(member *models.RegisteredMember) MemberResponse {
+func applicationToResponse(application *models.MemberApplication) MemberResponse {
+	lineUserID := ""
+	if application.LineUserID != nil {
+		lineUserID = *application.LineUserID
+	}
+
+	return MemberResponse{
+		ID:                 application.ID,
+		FirstName:          application.FirstName,
+		LastName:           application.LastName,
+		Nickname:           application.Nickname,
+		Phone:              application.Phone,
+		CitizenID:          application.CitizenID,
+		ShopPageURL:        application.ShopPageURL,
+		StorefrontImage:    application.StorefrontImageURL,
+		StorefrontImageURL: application.StorefrontImageURL,
+		Status:             application.Status,
+		LineUserID:         lineUserID,
+	}
+}
+
+func memberToResponse(member *models.Member) MemberResponse {
 	lineUserID := ""
 	if member.LineUserID != nil {
 		lineUserID = *member.LineUserID
@@ -491,7 +579,7 @@ func memberToResponse(member *models.RegisteredMember) MemberResponse {
 		ShopPageURL:        member.ShopPageURL,
 		StorefrontImage:    member.StorefrontImageURL,
 		StorefrontImageURL: member.StorefrontImageURL,
-		Status:             member.Status,
+		Status:             "approved",
 		LineUserID:         lineUserID,
 	}
 }

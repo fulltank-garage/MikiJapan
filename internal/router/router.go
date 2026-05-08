@@ -49,10 +49,15 @@ func New(deps Dependencies) *gin.Engine {
 	customers.PUT("/:id", customerHandler.Update)
 	customers.DELETE("/:id", customerHandler.Delete)
 
+	applications := api.Group("/member-applications", middleware.AdminAuth(deps.AuthService))
+	applications.GET("", memberHandler.ListApplications)
+	applications.PATCH("/:id/status", memberHandler.UpdateStatus)
+	applications.DELETE("/:id", memberHandler.DeleteApplication)
+
 	members := api.Group("/members", middleware.AdminAuth(deps.AuthService))
-	members.GET("", memberHandler.ListApplications)
+	members.GET("", memberHandler.ListMembers)
 	members.PATCH("/:id/status", memberHandler.UpdateStatus)
-	members.DELETE("/:id", memberHandler.DeleteApplication)
+	members.DELETE("/:id", memberHandler.DeleteMember)
 	api.GET("/members/events", memberEventsHandler.Subscribe)
 
 	return engine
