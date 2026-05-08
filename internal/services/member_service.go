@@ -236,6 +236,28 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		return nil, err
 	}
 
+	if status == "rejected" {
+		member.Status = status
+		response := memberToResponse(member)
+		lineUserID := ""
+		if member.LineUserID != nil {
+			lineUserID = *member.LineUserID
+		}
+
+		if err := s.repo.Delete(member); err != nil {
+			return nil, err
+		}
+
+		if lineUserID != "" {
+			_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
+			s.syncLineAfterStatusChange(ctx, lineUserID, status)
+		}
+
+		removeStorefrontImage(member.StorefrontImagePath)
+
+		return &response, nil
+	}
+
 	member.Status = status
 	if err := s.repo.Save(member); err != nil {
 		return nil, err
@@ -280,13 +302,19 @@ func (s *MemberService) DeleteApplication(ctx context.Context, id string) error 
 		s.syncLineAfterDeletion(ctx, lineUserID)
 	}
 
-	if member.StorefrontImagePath != "" {
-		if err := os.Remove(member.StorefrontImagePath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			log.Printf("remove storefront image: %v", err)
-		}
-	}
+	removeStorefrontImage(member.StorefrontImagePath)
 
 	return nil
+}
+
+func removeStorefrontImage(path string) {
+	if path == "" {
+		return
+	}
+
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Printf("remove storefront image: %v", err)
+	}
 }
 
 func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserID string) {
@@ -316,8 +344,8 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 			log.Printf("push approved message: %v", err)
 		}
 	case "rejected":
-		if err := s.richMenu.LinkRejectedRichMenu(ctx, lineUserID); err != nil {
-			log.Printf("link rejected rich menu: %v", err)
+		if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
+			log.Printf("link register rich menu after rejection: %v", err)
 		}
 		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID); err != nil {
 			log.Printf("push rejected message: %v", err)
