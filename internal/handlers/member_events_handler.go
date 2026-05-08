@@ -56,7 +56,9 @@ func (h *MemberEventsHandler) Subscribe(c *gin.Context) {
 		return conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 	})
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		for {
 			if _, _, err := conn.NextReader(); err != nil {
 				return
@@ -80,6 +82,8 @@ func (h *MemberEventsHandler) Subscribe(c *gin.Context) {
 			if err := conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}
+		case <-done:
+			return
 		case <-c.Request.Context().Done():
 			return
 		}
