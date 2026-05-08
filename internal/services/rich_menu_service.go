@@ -14,29 +14,25 @@ import (
 )
 
 type RichMenuService struct {
-	channelAccessToken            string
-	registerRichMenuID            string
-	memberRichMenuID              string
-	verifyRichMenuID              string
-	rejectedRichMenuID            string
-	verifyLiffID                  string
-	endpoint                      string
-	registrationSuccessImageURL   string
-	registrationSuccessPreviewURL string
-	httpClient                    *http.Client
+	channelAccessToken string
+	registerRichMenuID string
+	memberRichMenuID   string
+	verifyRichMenuID   string
+	rejectedRichMenuID string
+	verifyLiffID       string
+	endpoint           string
+	httpClient         *http.Client
 }
 
 func NewRichMenuService(cfg config.Config) *RichMenuService {
 	return &RichMenuService{
-		channelAccessToken:            cfg.LineChannelAccessToken,
-		registerRichMenuID:            cfg.LineRegisterRichMenuID,
-		memberRichMenuID:              cfg.LineMemberRichMenuID,
-		verifyRichMenuID:              cfg.LineVerifyRichMenuID,
-		rejectedRichMenuID:            cfg.LineRejectedRichMenuID,
-		verifyLiffID:                  cfg.LineVerifyLiffID,
-		endpoint:                      cfg.LineRichMenuEndpoint,
-		registrationSuccessImageURL:   cfg.BaseURL + "/assets/line/registration-success.png",
-		registrationSuccessPreviewURL: cfg.BaseURL + "/assets/line/registration-success-preview.png",
+		channelAccessToken: cfg.LineChannelAccessToken,
+		registerRichMenuID: cfg.LineRegisterRichMenuID,
+		memberRichMenuID:   cfg.LineMemberRichMenuID,
+		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
+		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
+		verifyLiffID:       cfg.LineVerifyLiffID,
+		endpoint:           cfg.LineRichMenuEndpoint,
 		httpClient: &http.Client{
 			Timeout: 8 * time.Second,
 		},
@@ -63,18 +59,28 @@ func (s *RichMenuService) PushPendingReviewMessage(ctx context.Context, lineUser
 	return s.pushText(ctx, lineUserID, "สมัครสำเร็จแล้วค่ะ ขณะนี้ข้อมูลของคุณอยู่ระหว่างรอตรวจสอบจากร้าน กรุณารอสักครู่")
 }
 
-func (s *RichMenuService) PushApprovedMessage(ctx context.Context, lineUserID string) error {
-	return s.pushMessages(ctx, lineUserID, []map[string]string{
-		{
+func (s *RichMenuService) PushApprovedMessage(ctx context.Context, lineUserID string, imageURL string, previewURL string) error {
+	imageURL = strings.TrimSpace(imageURL)
+	previewURL = strings.TrimSpace(previewURL)
+	if previewURL == "" {
+		previewURL = imageURL
+	}
+
+	messages := []map[string]string{}
+	if imageURL != "" {
+		messages = append(messages, map[string]string{
 			"type":               "image",
-			"originalContentUrl": s.registrationSuccessImageURL,
-			"previewImageUrl":    s.registrationSuccessPreviewURL,
-		},
-		{
-			"type": "text",
-			"text": "ข้อมูลของคุณผ่านการตรวจสอบแล้วค่ะ ตอนนี้สามารถใช้งานเมนูสมาชิกได้แล้ว",
-		},
+			"originalContentUrl": imageURL,
+			"previewImageUrl":    previewURL,
+		})
+	}
+
+	messages = append(messages, map[string]string{
+		"type": "text",
+		"text": "ข้อมูลของคุณผ่านการตรวจสอบแล้วค่ะ ตอนนี้สามารถใช้งานเมนูสมาชิกได้แล้ว",
 	})
+
+	return s.pushMessages(ctx, lineUserID, messages)
 }
 
 func (s *RichMenuService) PushRejectedMessage(ctx context.Context, lineUserID string) error {

@@ -64,16 +64,18 @@ type MemberService struct {
 	cache        *cache.Store
 	lineVerifier *LineVerifier
 	richMenu     *RichMenuService
+	memberCard   *MemberCardImageService
 	events       *realtime.Hub
 }
 
-func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService, events *realtime.Hub) *MemberService {
+func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService, memberCard *MemberCardImageService, events *realtime.Hub) *MemberService {
 	return &MemberService{
 		cfg:          cfg,
 		repo:         repo,
 		cache:        cacheStore,
 		lineVerifier: lineVerifier,
 		richMenu:     richMenu,
+		memberCard:   memberCard,
 		events:       events,
 	}
 }
@@ -254,7 +256,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 
 		if lineUserID != "" {
 			_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
-			s.syncLineAfterStatusChange(ctx, lineUserID, status)
+			s.syncLineAfterStatusChange(ctx, lineUserID, status, member)
 		}
 
 		removeStorefrontImage(member.StorefrontImagePath)
@@ -273,7 +275,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		_ = s.cache.Delete(ctx, memberCacheKey(*member.LineUserID))
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
 
-		s.syncLineAfterStatusChange(ctx, *member.LineUserID, status)
+		s.syncLineAfterStatusChange(ctx, *member.LineUserID, status, member)
 	}
 	s.publishMemberEvent("member_application.updated", response)
 
@@ -348,7 +350,7 @@ func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserI
 	}
 }
 
-func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string) {
+func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string, member *models.RegisteredMember) {
 	if s.richMenu == nil {
 		return
 	}
@@ -358,7 +360,11 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 		if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
 			log.Printf("link member rich menu: %v", err)
 		}
-		if err := s.richMenu.PushApprovedMessage(ctx, lineUserID); err != nil {
+		cardImage, err := s.generateApprovedCard(member)
+		if err != nil {
+			log.Printf("generate approved member card: %v", err)
+		}
+		if err := s.richMenu.PushApprovedMessage(ctx, lineUserID, cardImage.ImageURL, cardImage.PreviewURL); err != nil {
 			log.Printf("push approved message: %v", err)
 		}
 	case "rejected":
@@ -379,6 +385,21 @@ func (s *MemberService) syncLineAfterDeletion(ctx context.Context, lineUserID st
 	if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
 		log.Printf("link register rich menu: %v", err)
 	}
+}
+
+func (s *MemberService) generateApprovedCard(member *models.RegisteredMember) (MemberCardImageResult, error) {
+	if s.memberCard == nil {
+		return MemberCardImageResult{
+			ImageURL:   s.cfg.BaseURL + "/assets/line/registration-success.png",
+			PreviewURL: s.cfg.BaseURL + "/assets/line/registration-success-preview.png",
+		}, nil
+	}
+
+	customerName := strings.Join(strings.Fields(member.FirstName+" "+member.LastName), " ")
+	if customerName == "" {
+		customerName = member.Nickname
+	}
+	return s.memberCard.Generate(member.ID, customerName)
 }
 
 func validateRegisterInput(input RegisterMemberInput, maxUploadBytes int64) error {

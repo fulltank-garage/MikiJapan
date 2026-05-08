@@ -37,8 +37,12 @@ func main() {
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
+	memberCardService, err := services.NewMemberCardImageService(cfg)
+	if err != nil {
+		log.Fatalf("load member card image service: %v", err)
+	}
 	memberEvents := realtime.NewHub(context.Background(), cacheStore)
-	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberEvents)
+	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberCardService, memberEvents)
 	authService := services.NewAuthService(cfg)
 	customerService := services.NewCustomerService(customerRepo, cacheStore)
 
