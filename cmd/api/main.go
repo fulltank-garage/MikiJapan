@@ -9,6 +9,7 @@ import (
 	"github.com/fulltank-garage/mikijapan-api/internal/cache"
 	"github.com/fulltank-garage/mikijapan-api/internal/config"
 	"github.com/fulltank-garage/mikijapan-api/internal/database"
+	"github.com/fulltank-garage/mikijapan-api/internal/realtime"
 	"github.com/fulltank-garage/mikijapan-api/internal/repositories"
 	"github.com/fulltank-garage/mikijapan-api/internal/router"
 	"github.com/fulltank-garage/mikijapan-api/internal/services"
@@ -36,7 +37,8 @@ func main() {
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
-	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService)
+	memberEvents := realtime.NewHub()
+	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberEvents)
 	authService := services.NewAuthService(cfg)
 	customerService := services.NewCustomerService(customerRepo, cacheStore)
 
@@ -45,6 +47,7 @@ func main() {
 		MemberService:   memberService,
 		AuthService:     authService,
 		CustomerService: customerService,
+		MemberEvents:    memberEvents,
 	})
 
 	log.Printf("MikiJapan API listening on :%s", cfg.Port)

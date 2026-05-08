@@ -21,6 +21,7 @@ import (
 	"github.com/fulltank-garage/mikijapan-api/internal/cache"
 	"github.com/fulltank-garage/mikijapan-api/internal/config"
 	"github.com/fulltank-garage/mikijapan-api/internal/models"
+	"github.com/fulltank-garage/mikijapan-api/internal/realtime"
 	"github.com/fulltank-garage/mikijapan-api/internal/repositories"
 )
 
@@ -63,15 +64,17 @@ type MemberService struct {
 	cache        *cache.Store
 	lineVerifier *LineVerifier
 	richMenu     *RichMenuService
+	events       *realtime.Hub
 }
 
-func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService) *MemberService {
+func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService, events *realtime.Hub) *MemberService {
 	return &MemberService{
 		cfg:          cfg,
 		repo:         repo,
 		cache:        cacheStore,
 		lineVerifier: lineVerifier,
 		richMenu:     richMenu,
+		events:       events,
 	}
 }
 
@@ -144,6 +147,7 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
 		s.syncLineAfterRegistration(ctx, *member.LineUserID)
 	}
+	s.publishMemberEvent("member_application.created", response)
 
 	return &response, nil
 }
@@ -254,6 +258,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		}
 
 		removeStorefrontImage(member.StorefrontImagePath)
+		s.publishMemberEvent("member_application.deleted", response)
 
 		return &response, nil
 	}
@@ -270,6 +275,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 
 		s.syncLineAfterStatusChange(ctx, *member.LineUserID, status)
 	}
+	s.publishMemberEvent("member_application.updated", response)
 
 	return &response, nil
 }
@@ -303,8 +309,20 @@ func (s *MemberService) DeleteApplication(ctx context.Context, id string) error 
 	}
 
 	removeStorefrontImage(member.StorefrontImagePath)
+	s.publishMemberEvent("member_application.deleted", memberToResponse(member))
 
 	return nil
+}
+
+func (s *MemberService) publishMemberEvent(eventType string, member MemberResponse) {
+	if s.events == nil {
+		return
+	}
+
+	s.events.Publish(realtime.Event{
+		Type: eventType,
+		Data: member,
+	})
 }
 
 func removeStorefrontImage(path string) {

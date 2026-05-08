@@ -6,6 +6,7 @@ import (
 	"github.com/fulltank-garage/mikijapan-api/internal/config"
 	"github.com/fulltank-garage/mikijapan-api/internal/handlers"
 	"github.com/fulltank-garage/mikijapan-api/internal/middleware"
+	"github.com/fulltank-garage/mikijapan-api/internal/realtime"
 	"github.com/fulltank-garage/mikijapan-api/internal/services"
 )
 
@@ -14,6 +15,7 @@ type Dependencies struct {
 	MemberService   *services.MemberService
 	AuthService     *services.AuthService
 	CustomerService *services.CustomerService
+	MemberEvents    *realtime.Hub
 }
 
 func New(deps Dependencies) *gin.Engine {
@@ -27,6 +29,7 @@ func New(deps Dependencies) *gin.Engine {
 	authHandler := handlers.NewAuthHandler(deps.MemberService, deps.AuthService)
 	customerHandler := handlers.NewCustomerHandler(deps.CustomerService)
 	memberHandler := handlers.NewMemberHandler(deps.MemberService)
+	memberEventsHandler := handlers.NewMemberEventsHandler(deps.AuthService, deps.MemberEvents)
 
 	engine.GET("/health", healthHandler.Check)
 
@@ -49,6 +52,7 @@ func New(deps Dependencies) *gin.Engine {
 	members.GET("", memberHandler.ListApplications)
 	members.PATCH("/:id/status", memberHandler.UpdateStatus)
 	members.DELETE("/:id", memberHandler.DeleteApplication)
+	api.GET("/members/events", memberEventsHandler.Subscribe)
 
 	return engine
 }
