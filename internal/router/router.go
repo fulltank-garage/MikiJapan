@@ -23,6 +23,7 @@ func New(deps Dependencies) *gin.Engine {
 	_ = engine.SetTrustedProxies(nil)
 	engine.Use(gin.Logger(), gin.Recovery(), middleware.CORS(deps.Config.CORSAllowedOrigins))
 	engine.MaxMultipartMemory = deps.Config.MaxUploadBytes
+	engine.Static("/assets", "assets")
 	engine.Static("/uploads", deps.Config.UploadDir)
 
 	healthHandler := handlers.NewHealthHandler()

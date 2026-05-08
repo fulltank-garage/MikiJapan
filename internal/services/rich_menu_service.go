@@ -14,25 +14,29 @@ import (
 )
 
 type RichMenuService struct {
-	channelAccessToken string
-	registerRichMenuID string
-	memberRichMenuID   string
-	verifyRichMenuID   string
-	rejectedRichMenuID string
-	verifyLiffID       string
-	endpoint           string
-	httpClient         *http.Client
+	channelAccessToken            string
+	registerRichMenuID            string
+	memberRichMenuID              string
+	verifyRichMenuID              string
+	rejectedRichMenuID            string
+	verifyLiffID                  string
+	endpoint                      string
+	registrationSuccessImageURL   string
+	registrationSuccessPreviewURL string
+	httpClient                    *http.Client
 }
 
 func NewRichMenuService(cfg config.Config) *RichMenuService {
 	return &RichMenuService{
-		channelAccessToken: cfg.LineChannelAccessToken,
-		registerRichMenuID: cfg.LineRegisterRichMenuID,
-		memberRichMenuID:   cfg.LineMemberRichMenuID,
-		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
-		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
-		verifyLiffID:       cfg.LineVerifyLiffID,
-		endpoint:           cfg.LineRichMenuEndpoint,
+		channelAccessToken:            cfg.LineChannelAccessToken,
+		registerRichMenuID:            cfg.LineRegisterRichMenuID,
+		memberRichMenuID:              cfg.LineMemberRichMenuID,
+		verifyRichMenuID:              cfg.LineVerifyRichMenuID,
+		rejectedRichMenuID:            cfg.LineRejectedRichMenuID,
+		verifyLiffID:                  cfg.LineVerifyLiffID,
+		endpoint:                      cfg.LineRichMenuEndpoint,
+		registrationSuccessImageURL:   cfg.BaseURL + "/assets/line/registration-success.png",
+		registrationSuccessPreviewURL: cfg.BaseURL + "/assets/line/registration-success-preview.png",
 		httpClient: &http.Client{
 			Timeout: 8 * time.Second,
 		},
@@ -60,7 +64,17 @@ func (s *RichMenuService) PushPendingReviewMessage(ctx context.Context, lineUser
 }
 
 func (s *RichMenuService) PushApprovedMessage(ctx context.Context, lineUserID string) error {
-	return s.pushText(ctx, lineUserID, "ข้อมูลของคุณผ่านการตรวจสอบแล้วค่ะ ตอนนี้สามารถใช้งานเมนูสมาชิกได้แล้ว")
+	return s.pushMessages(ctx, lineUserID, []map[string]string{
+		{
+			"type":               "image",
+			"originalContentUrl": s.registrationSuccessImageURL,
+			"previewImageUrl":    s.registrationSuccessPreviewURL,
+		},
+		{
+			"type": "text",
+			"text": "ข้อมูลของคุณผ่านการตรวจสอบแล้วค่ะ ตอนนี้สามารถใช้งานเมนูสมาชิกได้แล้ว",
+		},
+	})
 }
 
 func (s *RichMenuService) PushRejectedMessage(ctx context.Context, lineUserID string) error {
@@ -111,14 +125,23 @@ func (s *RichMenuService) pushText(ctx context.Context, lineUserID string, text 
 		return nil
 	}
 
-	body, err := json.Marshal(map[string]any{
-		"to": lineUserID,
-		"messages": []map[string]string{
-			{
-				"type": "text",
-				"text": text,
-			},
+	return s.pushMessages(ctx, lineUserID, []map[string]string{
+		{
+			"type": "text",
+			"text": text,
 		},
+	})
+}
+
+func (s *RichMenuService) pushMessages(ctx context.Context, lineUserID string, messages []map[string]string) error {
+	lineUserID = strings.TrimSpace(lineUserID)
+	if lineUserID == "" || len(messages) == 0 || s.channelAccessToken == "" {
+		return nil
+	}
+
+	body, err := json.Marshal(map[string]any{
+		"to":       lineUserID,
+		"messages": messages,
 	})
 	if err != nil {
 		return err
