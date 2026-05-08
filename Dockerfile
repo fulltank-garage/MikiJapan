@@ -12,6 +12,7 @@ FROM alpine:3.22
 WORKDIR /app
 RUN adduser -D -H appuser
 COPY --from=build /out/mikijapan-api /app/mikijapan-api
+COPY --from=build /src/assets /app/assets
 COPY .env.example /app/.env.example
 RUN mkdir -p /app/uploads/storefronts && chown -R appuser:appuser /app
 
