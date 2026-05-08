@@ -31,7 +31,7 @@ func Connect(cfg config.Config) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	if err := db.AutoMigrate(&models.MemberApplication{}, &models.Member{}, &models.Customer{}); err != nil {
+	if err := db.AutoMigrate(&models.MemberApplication{}, &models.Member{}); err != nil {
 		return nil, err
 	}
 

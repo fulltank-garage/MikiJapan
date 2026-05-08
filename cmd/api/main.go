@@ -33,7 +33,6 @@ func main() {
 	}
 
 	memberRepo := repositories.NewMemberRepository(db)
-	customerRepo := repositories.NewCustomerRepository(db)
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
@@ -44,14 +43,12 @@ func main() {
 	memberEvents := realtime.NewHub(context.Background(), cacheStore)
 	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberCardService, memberEvents)
 	authService := services.NewAuthService(cfg)
-	customerService := services.NewCustomerService(customerRepo, cacheStore)
 
 	engine := router.New(router.Dependencies{
-		Config:          cfg,
-		MemberService:   memberService,
-		AuthService:     authService,
-		CustomerService: customerService,
-		MemberEvents:    memberEvents,
+		Config:        cfg,
+		MemberService: memberService,
+		AuthService:   authService,
+		MemberEvents:  memberEvents,
 	})
 
 	log.Printf("MikiJapan API listening on :%s", cfg.Port)

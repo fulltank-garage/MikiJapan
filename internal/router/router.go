@@ -11,11 +11,10 @@ import (
 )
 
 type Dependencies struct {
-	Config          config.Config
-	MemberService   *services.MemberService
-	AuthService     *services.AuthService
-	CustomerService *services.CustomerService
-	MemberEvents    *realtime.Hub
+	Config        config.Config
+	MemberService *services.MemberService
+	AuthService   *services.AuthService
+	MemberEvents  *realtime.Hub
 }
 
 func New(deps Dependencies) *gin.Engine {
@@ -28,7 +27,6 @@ func New(deps Dependencies) *gin.Engine {
 
 	healthHandler := handlers.NewHealthHandler()
 	authHandler := handlers.NewAuthHandler(deps.MemberService, deps.AuthService)
-	customerHandler := handlers.NewCustomerHandler(deps.CustomerService)
 	memberHandler := handlers.NewMemberHandler(deps.MemberService)
 	memberEventsHandler := handlers.NewMemberEventsHandler(deps.AuthService, deps.MemberEvents)
 
@@ -42,12 +40,6 @@ func New(deps Dependencies) *gin.Engine {
 	auth.GET("/profile", authHandler.Profile)
 	auth.GET("/profile/:id", authHandler.Profile)
 	auth.POST("/login", authHandler.Login)
-
-	customers := api.Group("/customers", middleware.AdminAuth(deps.AuthService))
-	customers.GET("", customerHandler.List)
-	customers.POST("", customerHandler.Create)
-	customers.PUT("/:id", customerHandler.Update)
-	customers.DELETE("/:id", customerHandler.Delete)
 
 	applications := api.Group("/member-applications", middleware.AdminAuth(deps.AuthService))
 	applications.GET("", memberHandler.ListApplications)
