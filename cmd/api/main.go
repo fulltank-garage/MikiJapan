@@ -37,7 +37,7 @@ func main() {
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
-	memberEvents := realtime.NewHub()
+	memberEvents := realtime.NewHub(context.Background(), cacheStore)
 	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberEvents)
 	authService := services.NewAuthService(cfg)
 	customerService := services.NewCustomerService(customerRepo, cacheStore)

@@ -46,6 +46,14 @@ func (s *Store) Enabled() bool {
 	return s != nil && s.client != nil
 }
 
+func (s *Store) Client() *redis.Client {
+	if !s.Enabled() {
+		return nil
+	}
+
+	return s.client
+}
+
 func (s *Store) GetJSON(ctx context.Context, key string, dest any) (bool, error) {
 	if !s.Enabled() {
 		return false, nil

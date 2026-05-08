@@ -143,11 +143,11 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 	}
 
 	response := memberToResponse(member)
+	s.publishMemberEvent("member_application.created", response)
 	if member.LineUserID != nil {
 		_ = s.cache.SetJSON(ctx, memberCacheKey(*member.LineUserID), response)
 		s.syncLineAfterRegistration(ctx, *member.LineUserID)
 	}
-	s.publishMemberEvent("member_application.created", response)
 
 	return &response, nil
 }
