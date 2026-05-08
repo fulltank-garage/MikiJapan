@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	memberCardTemplatePath = "assets/line/registration-success.png"
+	memberCardTemplatePath = "assets/line/registration-success-template.png"
 	memberCardFontPath     = "assets/fonts/NotoSansThai.ttf"
 )
 
@@ -104,7 +104,6 @@ func (s *MemberCardImageService) Generate(memberID string, customerName string) 
 
 func (s *MemberCardImageService) drawNamePill(img *image.RGBA, customerName string) {
 	pill := image.Rect(367, 833, 887, 933)
-	drawRoundedRect(img, pill, 48, color.RGBA{R: 255, G: 223, B: 197, A: 245})
 
 	face := s.fontFaceForText(customerName, pill.Dx()-72)
 	defer face.Close()
@@ -147,31 +146,6 @@ func (s *MemberCardImageService) fontFaceForText(text string, maxWidth int) font
 		Hinting: font.HintingFull,
 	})
 	return face
-}
-
-func drawRoundedRect(img *image.RGBA, rect image.Rectangle, radius int, fill color.RGBA) {
-	for y := rect.Min.Y; y < rect.Max.Y; y++ {
-		for x := rect.Min.X; x < rect.Max.X; x++ {
-			dx := 0
-			if x < rect.Min.X+radius {
-				dx = rect.Min.X + radius - x
-			} else if x >= rect.Max.X-radius {
-				dx = x - (rect.Max.X - radius - 1)
-			}
-
-			dy := 0
-			if y < rect.Min.Y+radius {
-				dy = rect.Min.Y + radius - y
-			} else if y >= rect.Max.Y-radius {
-				dy = y - (rect.Max.Y - radius - 1)
-			}
-
-			if dx > 0 && dy > 0 && dx*dx+dy*dy > radius*radius {
-				continue
-			}
-			img.SetRGBA(x, y, fill)
-		}
-	}
 }
 
 func resizeImage(src image.Image, width int, height int) *image.RGBA {
