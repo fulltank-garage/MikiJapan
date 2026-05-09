@@ -65,3 +65,20 @@ func (h *PushNotificationHandler) Unsubscribe(c *gin.Context) {
 
 	c.Status(http.StatusNoContent)
 }
+
+func (h *PushNotificationHandler) Test(c *gin.Context) {
+	var input struct {
+		Endpoint string `json:"endpoint"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		httpx.BadRequest(c, "รูปแบบข้อมูลการแจ้งเตือนไม่ถูกต้อง")
+		return
+	}
+
+	if err := h.pushService.SendTest(c.Request.Context(), input.Endpoint); err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

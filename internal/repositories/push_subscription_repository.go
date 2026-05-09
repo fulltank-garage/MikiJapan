@@ -32,6 +32,15 @@ func (r *PushSubscriptionRepository) List() ([]models.PushSubscription, error) {
 	return subscriptions, err
 }
 
+func (r *PushSubscriptionRepository) FindByEndpoint(endpoint string) (*models.PushSubscription, error) {
+	var subscription models.PushSubscription
+	if err := r.db.Where("endpoint = ?", endpoint).First(&subscription).Error; err != nil {
+		return nil, err
+	}
+
+	return &subscription, nil
+}
+
 func (r *PushSubscriptionRepository) DeleteByEndpoint(endpoint string) error {
 	return r.db.Unscoped().Where("endpoint = ?", endpoint).Delete(&models.PushSubscription{}).Error
 }
