@@ -59,7 +59,6 @@ func New(deps Dependencies) *gin.Engine {
 	pushNotifications.GET("/public-key", pushNotificationHandler.PublicKey)
 	pushNotifications.POST("/subscriptions", pushNotificationHandler.Subscribe)
 	pushNotifications.DELETE("/subscriptions", pushNotificationHandler.Unsubscribe)
-	pushNotifications.POST("/test", pushNotificationHandler.Test)
 
 	return engine
 }

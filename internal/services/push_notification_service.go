@@ -3,13 +3,11 @@ package services
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"log"
 	"strings"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
-	"gorm.io/gorm"
 
 	"github.com/fulltank-garage/mikijapan-api/internal/config"
 	"github.com/fulltank-garage/mikijapan-api/internal/models"
@@ -83,42 +81,6 @@ func (s *PushNotificationService) Unsubscribe(endpoint string) error {
 	}
 
 	return s.repo.DeleteByEndpoint(endpoint)
-}
-
-func (s *PushNotificationService) SendTest(ctx context.Context, endpoint string) error {
-	if !s.IsConfigured() {
-		return validationError("ยังไม่ได้ตั้งค่า Push Notification ใน API")
-	}
-
-	endpoint = strings.TrimSpace(endpoint)
-	if endpoint == "" {
-		return validationError("ไม่พบข้อมูลการแจ้งเตือนของเครื่องนี้")
-	}
-
-	subscription, err := s.repo.FindByEndpoint(endpoint)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return notFoundError("ยังไม่ได้เปิดการแจ้งเตือนบนเครื่องนี้")
-		}
-
-		return err
-	}
-
-	payload, err := json.Marshal(map[string]string{
-		"title": "ทดสอบแจ้งเตือน",
-		"body":  "ระบบแจ้งเตือนของ Miki Japan พร้อมใช้งานแล้ว",
-		"url":   "/",
-	})
-	if err != nil {
-		return err
-	}
-
-	if err := s.send(ctx, *subscription, payload); err != nil {
-		_ = s.repo.DeleteByEndpoint(subscription.Endpoint)
-		return err
-	}
-
-	return nil
 }
 
 func (s *PushNotificationService) NotifyNewApplication(ctx context.Context, application MemberResponse) {
