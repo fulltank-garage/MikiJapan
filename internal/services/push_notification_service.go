@@ -27,6 +27,8 @@ type PushNotificationService struct {
 	repo *repositories.PushSubscriptionRepository
 }
 
+const defaultWebPushSubscriber = "https://miki-japan-admin.vercel.app"
+
 func NewPushNotificationService(cfg config.Config, repo *repositories.PushSubscriptionRepository) *PushNotificationService {
 	return &PushNotificationService{
 		cfg:  cfg,
@@ -41,6 +43,21 @@ func (s *PushNotificationService) PublicKey() string {
 func (s *PushNotificationService) IsConfigured() bool {
 	return strings.TrimSpace(s.cfg.WebPushVAPIDPublicKey) != "" &&
 		strings.TrimSpace(s.cfg.WebPushVAPIDPrivateKey) != ""
+}
+
+func (s *PushNotificationService) subscriber() string {
+	subscriber := strings.TrimSpace(s.cfg.WebPushSubscriber)
+	normalized := strings.ToLower(subscriber)
+	if subscriber == "" ||
+		strings.Contains(normalized, "localhost") ||
+		strings.Contains(normalized, ".local") ||
+		(!strings.HasPrefix(normalized, "mailto:") &&
+			!strings.HasPrefix(normalized, "https://") &&
+			!strings.HasPrefix(normalized, "http://")) {
+		return defaultWebPushSubscriber
+	}
+
+	return subscriber
 }
 
 func (s *PushNotificationService) Subscribe(input PushSubscriptionInput) error {
@@ -144,7 +161,7 @@ func (s *PushNotificationService) send(ctx context.Context, subscription models.
 			Auth:   subscription.Auth,
 		},
 	}, &webpush.Options{
-		Subscriber:      strings.TrimSpace(s.cfg.WebPushSubscriber),
+		Subscriber:      s.subscriber(),
 		VAPIDPublicKey:  strings.TrimSpace(s.cfg.WebPushVAPIDPublicKey),
 		VAPIDPrivateKey: strings.TrimSpace(s.cfg.WebPushVAPIDPrivateKey),
 		TTL:             60,
