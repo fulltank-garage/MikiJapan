@@ -217,6 +217,38 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 	return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
 }
 
+func (s *MemberService) RegistrationStatus(ctx context.Context, lineUserID, lineIDToken string) (*MemberResponse, error) {
+	lineProfile, err := s.lineVerifier.Resolve(ctx, lineUserID, lineIDToken, "", "")
+	if err != nil {
+		return nil, err
+	}
+
+	if lineProfile.UserID == "" {
+		return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
+	}
+
+	member, err := s.repo.FindMemberByLineUserID(lineProfile.UserID)
+	if err == nil {
+		response := memberToResponse(member)
+		response.Status = "approved"
+		return &response, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	application, err := s.repo.FindApplicationByLineUserID(lineProfile.UserID)
+	if err == nil {
+		response := applicationToResponse(application)
+		return &response, nil
+	}
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, notFoundError("ไม่พบข้อมูลการสมัครของ LINE userId นี้")
+	}
+
+	return nil, err
+}
+
 func (s *MemberService) ListApplications(ctx context.Context) ([]MemberResponse, error) {
 	applications, err := s.repo.ListApplications()
 	if err != nil {

@@ -53,6 +53,15 @@ func (r *MemberRepository) FindApplicationByID(id string) (*models.MemberApplica
 	return &application, nil
 }
 
+func (r *MemberRepository) FindApplicationByLineUserID(lineUserID string) (*models.MemberApplication, error) {
+	var application models.MemberApplication
+	if err := r.db.Where("line_user_id = ?", lineUserID).Order("created_at DESC").First(&application).Error; err != nil {
+		return nil, err
+	}
+
+	return &application, nil
+}
+
 func (r *MemberRepository) SaveApplication(application *models.MemberApplication) error {
 	return r.db.Save(application).Error
 }

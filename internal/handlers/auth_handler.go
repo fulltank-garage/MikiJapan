@@ -69,6 +69,20 @@ func (h *AuthHandler) Profile(c *gin.Context) {
 	c.JSON(http.StatusOK, member)
 }
 
+func (h *AuthHandler) RegistrationStatus(c *gin.Context) {
+	member, err := h.memberService.RegistrationStatus(
+		c.Request.Context(),
+		firstNonEmpty(c.Query("lineUserId"), c.Query("line_user_id"), c.GetHeader("X-Line-User-Id")),
+		firstNonEmpty(c.Query("lineIdToken"), c.Query("line_id_token"), c.GetHeader("X-Line-ID-Token")),
+	)
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, member)
+}
+
 func (h *AuthHandler) Login(c *gin.Context) {
 	var input services.LoginInput
 	if err := c.ShouldBindJSON(&input); err != nil {
