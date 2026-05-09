@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"strings"
 
@@ -96,6 +97,7 @@ func (s *PushNotificationService) SendTest(ctx context.Context, endpoint string)
 	}
 
 	if err := s.send(ctx, *subscription, payload); err != nil {
+		_ = s.repo.DeleteByEndpoint(subscription.Endpoint)
 		return err
 	}
 
@@ -153,6 +155,12 @@ func (s *PushNotificationService) send(ctx context.Context, subscription models.
 	defer response.Body.Close()
 
 	if response.StatusCode >= 400 {
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 512))
+		log.Printf(
+			"push notification rejected: status=%d body=%q",
+			response.StatusCode,
+			strings.TrimSpace(string(body)),
+		)
 		return validationError("ส่ง push notification ไม่สำเร็จ")
 	}
 
