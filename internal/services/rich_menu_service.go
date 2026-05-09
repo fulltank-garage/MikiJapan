@@ -83,8 +83,18 @@ func (s *RichMenuService) PushApprovedMessage(ctx context.Context, lineUserID st
 	return s.pushMessages(ctx, lineUserID, messages)
 }
 
-func (s *RichMenuService) PushRejectedMessage(ctx context.Context, lineUserID string) error {
-	return s.pushText(ctx, lineUserID, "ขออภัยค่ะ ข้อมูลของคุณไม่ผ่านเกณฑ์ที่ร้านกำหนด กรุณาติดต่อร้านผ่านแชท LINE เพื่อสอบถามรายละเอียดเพิ่มเติม")
+func (s *RichMenuService) PushRejectedMessage(ctx context.Context, lineUserID string, reasons []string) error {
+	message := "ขออภัยค่ะ ข้อมูลของคุณไม่ผ่านเกณฑ์ที่ร้านกำหนด"
+	reasons = normalizeLineMessageItems(reasons)
+	if len(reasons) > 0 {
+		message += "\n\nเหตุผลที่ไม่ผ่านเกณฑ์:"
+		for _, reason := range reasons {
+			message += "\n- " + reason
+		}
+	}
+	message += "\n\nกรุณาติดต่อร้านผ่านแชท LINE เพื่อสอบถามรายละเอียดเพิ่มเติม"
+
+	return s.pushText(ctx, lineUserID, message)
 }
 
 func (s *RichMenuService) linkRichMenu(ctx context.Context, lineUserID string, richMenuID string) error {
@@ -176,6 +186,18 @@ func (s *RichMenuService) pushMessages(ctx context.Context, lineUserID string, m
 	}
 
 	return validationError(message)
+}
+
+func normalizeLineMessageItems(items []string) []string {
+	normalizedItems := make([]string, 0, len(items))
+	for _, item := range items {
+		item = strings.TrimSpace(item)
+		if item != "" {
+			normalizedItems = append(normalizedItems, item)
+		}
+	}
+
+	return normalizedItems
 }
 
 func decodeLineError(res *http.Response) (string, error) {

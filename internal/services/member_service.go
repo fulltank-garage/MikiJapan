@@ -277,15 +277,19 @@ func (s *MemberService) ListMembers(ctx context.Context) ([]MemberResponse, erro
 	return response, nil
 }
 
-func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, status string) (*MemberResponse, error) {
+func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, status string, rejectionReasons []string) (*MemberResponse, error) {
 	id = strings.TrimSpace(id)
 	status = strings.TrimSpace(status)
+	rejectionReasons = normalizeRejectionReasons(rejectionReasons)
 
 	if id == "" {
 		return nil, validationError("ไม่พบรหัสใบสมัคร")
 	}
 	if !allowedMemberStatus(status) {
 		return nil, validationError("สถานะใบสมัครไม่ถูกต้อง")
+	}
+	if status == "rejected" && len(rejectionReasons) == 0 {
+		return nil, validationError("กรุณาระบุเหตุผลที่ไม่ผ่านเกณฑ์อย่างน้อย 1 ข้อ")
 	}
 
 	application, err := s.repo.FindApplicationByID(id)
@@ -310,7 +314,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 
 		if lineUserID != "" {
 			_ = s.cache.Delete(ctx, memberCacheKey(lineUserID))
-			s.syncLineAfterStatusChange(ctx, lineUserID, status, application)
+			s.syncLineAfterStatusChange(ctx, lineUserID, status, application, rejectionReasons)
 		}
 
 		removeStorefrontImage(application.StorefrontImagePath)
@@ -329,7 +333,7 @@ func (s *MemberService) UpdateApplicationStatus(ctx context.Context, id string, 
 		response := memberToResponse(member)
 		if application.LineUserID != nil {
 			_ = s.cache.Delete(ctx, memberCacheKey(*application.LineUserID))
-			s.syncLineAfterStatusChange(ctx, *application.LineUserID, status, application)
+			s.syncLineAfterStatusChange(ctx, *application.LineUserID, status, application, nil)
 		}
 		s.publishMemberEvent("member_application.updated", response)
 
@@ -449,7 +453,7 @@ func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserI
 	}
 }
 
-func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string, application *models.MemberApplication) {
+func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserID string, status string, application *models.MemberApplication, rejectionReasons []string) {
 	if s.richMenu == nil {
 		return
 	}
@@ -470,7 +474,7 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 		if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
 			log.Printf("link register rich menu after rejection: %v", err)
 		}
-		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID); err != nil {
+		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID, rejectionReasons); err != nil {
 			log.Printf("push rejected message: %v", err)
 		}
 	}
@@ -540,6 +544,26 @@ func allowedMemberStatus(value string) bool {
 	default:
 		return false
 	}
+}
+
+func normalizeRejectionReasons(reasons []string) []string {
+	normalizedReasons := make([]string, 0, len(reasons))
+	seenReasons := map[string]struct{}{}
+
+	for _, reason := range reasons {
+		reason = strings.TrimSpace(reason)
+		if reason == "" {
+			continue
+		}
+		if _, ok := seenReasons[reason]; ok {
+			continue
+		}
+
+		seenReasons[reason] = struct{}{}
+		normalizedReasons = append(normalizedReasons, reason)
+	}
+
+	return normalizedReasons
 }
 
 func (s *MemberService) saveStorefrontImage(fileHeader *multipart.FileHeader) (string, string, error) {

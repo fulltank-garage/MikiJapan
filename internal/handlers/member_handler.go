@@ -39,14 +39,15 @@ func (h *MemberHandler) ListMembers(c *gin.Context) {
 
 func (h *MemberHandler) UpdateStatus(c *gin.Context) {
 	var input struct {
-		Status string `json:"status"`
+		Status           string   `json:"status"`
+		RejectionReasons []string `json:"rejectionReasons"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		httpx.BadRequest(c, "รูปแบบข้อมูลสถานะไม่ถูกต้อง")
 		return
 	}
 
-	member, err := h.memberService.UpdateApplicationStatus(c.Request.Context(), c.Param("id"), input.Status)
+	member, err := h.memberService.UpdateApplicationStatus(c.Request.Context(), c.Param("id"), input.Status, input.RejectionReasons)
 	if err != nil {
 		httpx.Error(c, err)
 		return
