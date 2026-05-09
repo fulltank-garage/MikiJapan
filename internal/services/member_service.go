@@ -66,9 +66,10 @@ type MemberService struct {
 	richMenu     *RichMenuService
 	memberCard   *MemberCardImageService
 	events       *realtime.Hub
+	push         *PushNotificationService
 }
 
-func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService, memberCard *MemberCardImageService, events *realtime.Hub) *MemberService {
+func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, cacheStore *cache.Store, lineVerifier *LineVerifier, richMenu *RichMenuService, memberCard *MemberCardImageService, events *realtime.Hub, push *PushNotificationService) *MemberService {
 	return &MemberService{
 		cfg:          cfg,
 		repo:         repo,
@@ -77,6 +78,7 @@ func NewMemberService(cfg config.Config, repo *repositories.MemberRepository, ca
 		richMenu:     richMenu,
 		memberCard:   memberCard,
 		events:       events,
+		push:         push,
 	}
 }
 
@@ -155,6 +157,9 @@ func (s *MemberService) Register(ctx context.Context, input RegisterMemberInput)
 
 	response := applicationToResponse(application)
 	s.publishMemberEvent("member_application.created", response)
+	if s.push != nil {
+		s.push.NotifyNewApplication(ctx, response)
+	}
 	if application.LineUserID != nil {
 		s.syncLineAfterRegistration(ctx, *application.LineUserID)
 	}

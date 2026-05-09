@@ -45,6 +45,10 @@ type Config struct {
 	RequireLineIDToken     bool
 	LineVerifyEndpoint     string
 	AllowProfileFallback   bool
+
+	WebPushVAPIDPublicKey  string
+	WebPushVAPIDPrivateKey string
+	WebPushSubscriber      string
 }
 
 func Load() Config {
@@ -89,6 +93,10 @@ func Load() Config {
 		RequireLineIDToken:     envBool("REQUIRE_LINE_ID_TOKEN", false),
 		LineVerifyEndpoint:     getenv("LINE_VERIFY_ENDPOINT", "https://api.line.me/oauth2/v2.1/verify"),
 		AllowProfileFallback:   envBool("ALLOW_PROFILE_WITHOUT_LINE_ID", false),
+
+		WebPushVAPIDPublicKey:  getenv("WEB_PUSH_VAPID_PUBLIC_KEY", ""),
+		WebPushVAPIDPrivateKey: getenv("WEB_PUSH_VAPID_PRIVATE_KEY", ""),
+		WebPushSubscriber:      getenv("WEB_PUSH_SUBSCRIBER", "mailto:admin@mikijapan.local"),
 	}
 }
 

@@ -70,6 +70,26 @@ func (m *Member) BeforeCreate(_ *gorm.DB) error {
 	return nil
 }
 
+type PushSubscription struct {
+	ID string `gorm:"type:uuid;primaryKey"`
+
+	Endpoint string `gorm:"size:2048;not null;uniqueIndex"`
+	P256DH   string `gorm:"size:512;not null"`
+	Auth     string `gorm:"size:512;not null"`
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
+}
+
+func (p *PushSubscription) BeforeCreate(_ *gorm.DB) error {
+	if p.ID == "" {
+		p.ID = uuid.NewString()
+	}
+
+	return nil
+}
+
 type LegacyRegisteredMember struct {
 	ID string `gorm:"type:uuid;primaryKey"`
 

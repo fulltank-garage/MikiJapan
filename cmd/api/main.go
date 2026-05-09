@@ -33,6 +33,7 @@ func main() {
 	}
 
 	memberRepo := repositories.NewMemberRepository(db)
+	pushSubscriptionRepo := repositories.NewPushSubscriptionRepository(db)
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
@@ -41,13 +42,15 @@ func main() {
 		log.Fatalf("load member card image service: %v", err)
 	}
 	memberEvents := realtime.NewHub(context.Background(), cacheStore)
-	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberCardService, memberEvents)
+	pushNotificationService := services.NewPushNotificationService(cfg, pushSubscriptionRepo)
+	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberCardService, memberEvents, pushNotificationService)
 	authService := services.NewAuthService(cfg)
 
 	engine := router.New(router.Dependencies{
 		Config:        cfg,
 		MemberService: memberService,
 		AuthService:   authService,
+		PushService:   pushNotificationService,
 		MemberEvents:  memberEvents,
 	})
 

@@ -14,6 +14,7 @@ type Dependencies struct {
 	Config        config.Config
 	MemberService *services.MemberService
 	AuthService   *services.AuthService
+	PushService   *services.PushNotificationService
 	MemberEvents  *realtime.Hub
 }
 
@@ -29,6 +30,7 @@ func New(deps Dependencies) *gin.Engine {
 	authHandler := handlers.NewAuthHandler(deps.MemberService, deps.AuthService)
 	memberHandler := handlers.NewMemberHandler(deps.MemberService)
 	memberEventsHandler := handlers.NewMemberEventsHandler(deps.AuthService, deps.MemberEvents)
+	pushNotificationHandler := handlers.NewPushNotificationHandler(deps.PushService)
 
 	engine.GET("/health", healthHandler.Check)
 
@@ -52,6 +54,11 @@ func New(deps Dependencies) *gin.Engine {
 	members.PATCH("/:id/status", memberHandler.UpdateStatus)
 	members.DELETE("/:id", memberHandler.DeleteMember)
 	api.GET("/members/events", memberEventsHandler.Subscribe)
+
+	pushNotifications := api.Group("/push-notifications", middleware.AdminAuth(deps.AuthService))
+	pushNotifications.GET("/public-key", pushNotificationHandler.PublicKey)
+	pushNotifications.POST("/subscriptions", pushNotificationHandler.Subscribe)
+	pushNotifications.DELETE("/subscriptions", pushNotificationHandler.Unsubscribe)
 
 	return engine
 }
