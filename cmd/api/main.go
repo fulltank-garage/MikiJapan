@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 
 	"github.com/gin-gonic/gin"
 
@@ -17,6 +18,15 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("invalid configuration: %v", err)
+	}
+	for _, warning := range cfg.Warnings() {
+		log.Printf("configuration warning: %s", warning)
+	}
+	if err := ensureUploadDir(cfg.UploadDir); err != nil {
+		log.Fatalf("prepare upload directory: %v", err)
+	}
 
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -58,4 +68,21 @@ func main() {
 	if err := engine.Run(":" + cfg.Port); err != nil {
 		log.Fatalf("run api: %v", err)
 	}
+}
+
+func ensureUploadDir(uploadDir string) error {
+	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
+		return err
+	}
+
+	file, err := os.CreateTemp(uploadDir, ".write-check-*")
+	if err != nil {
+		return err
+	}
+	filename := file.Name()
+	if err := file.Close(); err != nil {
+		return err
+	}
+
+	return os.Remove(filename)
 }

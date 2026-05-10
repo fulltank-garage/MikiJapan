@@ -2,6 +2,8 @@ package config
 
 import (
 	"bufio"
+	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -98,6 +100,82 @@ func Load() Config {
 		WebPushVAPIDPrivateKey: getenv("WEB_PUSH_VAPID_PRIVATE_KEY", ""),
 		WebPushSubscriber:      getenv("WEB_PUSH_SUBSCRIBER", "mailto:admin@mikijapan.local"),
 	}
+}
+
+func (c Config) Validate() error {
+	if c.AppEnv != "production" {
+		return nil
+	}
+
+	var problems []string
+	requireValue := func(name string, value string) {
+		if strings.TrimSpace(value) == "" {
+			problems = append(problems, name+" is required in production")
+		}
+	}
+
+	requireValue("BASE_URL", c.BaseURL)
+	requireValue("DATABASE_URL", c.DatabaseURL)
+	requireValue("JWT_SECRET", c.JWTSecret)
+	requireValue("LINE_CHANNEL_ID", c.LineChannelID)
+	requireValue("LINE_CHANNEL_ACCESS_TOKEN", c.LineChannelAccessToken)
+	requireValue("LINE_CHANNEL_SECRET", c.LineChannelSecret)
+	requireValue("LINE_REGISTER_RICH_MENU_ID", c.LineRegisterRichMenuID)
+	requireValue("LINE_MEMBER_RICH_MENU_ID", c.LineMemberRichMenuID)
+	requireValue("LINE_VERIFY_RICH_MENU_ID", c.LineVerifyRichMenuID)
+	requireValue("LINE_REJECTED_RICH_MENU_ID", c.LineRejectedRichMenuID)
+	requireValue("LINE_VERIFY_LIFF_ID", c.LineVerifyLiffID)
+
+	if strings.Contains(c.BaseURL, "localhost") || strings.Contains(c.BaseURL, "127.0.0.1") {
+		problems = append(problems, "BASE_URL must be a public HTTPS URL in production")
+	}
+	if parsedBaseURL, err := url.Parse(c.BaseURL); err != nil || parsedBaseURL.Scheme != "https" || parsedBaseURL.Host == "" {
+		problems = append(problems, "BASE_URL must be a valid HTTPS URL in production")
+	}
+	if strings.Contains(c.DatabaseURL, "localhost") || strings.Contains(c.DatabaseURL, "127.0.0.1") {
+		problems = append(problems, "DATABASE_URL must not point to localhost in production")
+	}
+	if c.JWTSecret == "change-me-in-production" || len(c.JWTSecret) < 32 {
+		problems = append(problems, "JWT_SECRET must be changed and at least 32 characters in production")
+	}
+	if c.RequireLineIDToken && c.LineChannelID == "" {
+		problems = append(problems, "LINE_CHANNEL_ID is required when REQUIRE_LINE_ID_TOKEN=true")
+	}
+	if c.MaxUploadBytes <= 0 {
+		problems = append(problems, "MAX_UPLOAD_MB must be greater than 0")
+	}
+	if c.CacheTTL <= 0 {
+		problems = append(problems, "CACHE_TTL_SECONDS must be greater than 0")
+	}
+
+	if len(problems) > 0 {
+		return fmt.Errorf("%s", strings.Join(problems, "; "))
+	}
+
+	return nil
+}
+
+func (c Config) Warnings() []string {
+	warnings := []string{}
+	if c.AppEnv == "production" {
+		for _, origin := range c.CORSAllowedOrigins {
+			if origin == "*" {
+				warnings = append(warnings, "CORS_ALLOWED_ORIGINS is set to *, use the exact Vercel domains when the frontend domains are stable")
+				break
+			}
+		}
+		if c.UploadDir == "uploads" {
+			warnings = append(warnings, "UPLOAD_DIR uses local storage; keep a Railway Volume mounted here or move uploads to object storage")
+		}
+		if !c.RedisRequired {
+			warnings = append(warnings, "REDIS_REQUIRED=false; realtime and cache can continue without Redis but production consistency is weaker")
+		}
+		if c.AdminPassword == "admin1234" {
+			warnings = append(warnings, "ADMIN_PASSWORD is still the default development password")
+		}
+	}
+
+	return warnings
 }
 
 func loadDotEnv(filename string) {

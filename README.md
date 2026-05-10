@@ -25,6 +25,8 @@ go run ./cmd/api
 
 The API runs on `http://localhost:8080`.
 
+Use Node.js 24.x for all Vite frontend repos.
+
 ## Frontend Environment
 
 Use this base URL for the Vite apps:
@@ -131,4 +133,43 @@ LINE_REJECTED_RICH_MENU_ID=<rich menu id for rejected applications>
 LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 ```
 
-After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API links the rejected rich menu and sends a rejected LINE message. When an admin deletes an application, the API links the register rich menu back to that LINE user. If the required LINE variables are missing, the database update still works but LINE rich menu/message delivery is skipped.
+After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API links the rejected rich menu and sends a rejected LINE message. When an admin deletes an application, the API links the register rich menu back to that LINE user. In production, missing required LINE variables now stop the API at startup so bad deploys are easier to catch.
+
+## Production Checklist
+
+`APP_ENV=production` validates critical runtime config before the API starts. The API fails fast when these values are missing or unsafe:
+
+```bash
+APP_ENV=production
+BASE_URL=https://<public-api-domain>
+DATABASE_URL=<railway-postgres-url>
+JWT_SECRET=<32+ random characters>
+LINE_CHANNEL_ID=2010003223
+LINE_CHANNEL_ACCESS_TOKEN=<messaging-api-channel-access-token>
+LINE_CHANNEL_SECRET=<line-channel-secret>
+LINE_REGISTER_RICH_MENU_ID=<register-rich-menu-id>
+LINE_VERIFY_RICH_MENU_ID=<verify-rich-menu-id>
+LINE_MEMBER_RICH_MENU_ID=<member-rich-menu-id>
+LINE_REJECTED_RICH_MENU_ID=<rejected-rich-menu-id>
+LINE_VERIFY_LIFF_ID=<verify-liff-id>
+REQUIRE_LINE_ID_TOKEN=true
+```
+
+The API logs warnings, but still starts, for values that are usable while less ideal:
+
+- `CORS_ALLOWED_ORIGINS=*`: replace with exact Vercel app domains when stable.
+- `UPLOAD_DIR=uploads`: keep a Railway Volume mounted to this path, or migrate uploads to object storage.
+- `REDIS_REQUIRED=false`: cache/realtime can continue without Redis, but production consistency is weaker.
+- `ADMIN_PASSWORD=admin1234`: change before handing the system to store staff.
+
+## Upload Storage
+
+Storefront photos and generated LINE member-card images are written under `UPLOAD_DIR` and served from `/uploads`. On Railway, mount a Volume to the same `UPLOAD_DIR` so redeploys do not lose files.
+
+Recommended later migration path to Cloudflare R2:
+
+1. Create an R2 bucket and public/custom domain.
+2. Add object-storage env vars to the API.
+3. Upload existing `UPLOAD_DIR` files to R2 while preserving paths.
+4. Update saved image URLs in the database to the R2 public domain.
+5. Stop serving `/uploads` after old local files are no longer needed.

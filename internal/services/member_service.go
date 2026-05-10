@@ -445,16 +445,20 @@ func removeStorefrontImage(path string) {
 	}
 }
 
+func logLineSyncError(operation string, lineUserID string, err error) {
+	log.Printf("line sync failed operation=%s lineUserId=%s error=%v", operation, lineUserID, err)
+}
+
 func (s *MemberService) syncLineAfterRegistration(ctx context.Context, lineUserID string) {
 	if s.richMenu == nil {
 		return
 	}
 
 	if err := s.richMenu.LinkVerifyRichMenu(ctx, lineUserID); err != nil {
-		log.Printf("link verify rich menu: %v", err)
+		logLineSyncError("link_verify_rich_menu", lineUserID, err)
 	}
 	if err := s.richMenu.PushPendingReviewMessage(ctx, lineUserID); err != nil {
-		log.Printf("push pending review message: %v", err)
+		logLineSyncError("push_pending_review_message", lineUserID, err)
 	}
 }
 
@@ -466,21 +470,21 @@ func (s *MemberService) syncLineAfterStatusChange(ctx context.Context, lineUserI
 	switch status {
 	case "approved":
 		if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
-			log.Printf("link member rich menu: %v", err)
+			logLineSyncError("link_member_rich_menu", lineUserID, err)
 		}
 		cardImage, err := s.generateApprovedCard(application)
 		if err != nil {
-			log.Printf("generate approved member card: %v", err)
+			logLineSyncError("generate_approved_member_card", lineUserID, err)
 		}
 		if err := s.richMenu.PushApprovedMessage(ctx, lineUserID, cardImage.ImageURL, cardImage.PreviewURL); err != nil {
-			log.Printf("push approved message: %v", err)
+			logLineSyncError("push_approved_message", lineUserID, err)
 		}
 	case "rejected":
 		if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
-			log.Printf("link register rich menu after rejection: %v", err)
+			logLineSyncError("link_register_rich_menu_after_rejection", lineUserID, err)
 		}
 		if err := s.richMenu.PushRejectedMessage(ctx, lineUserID, rejectionReasons); err != nil {
-			log.Printf("push rejected message: %v", err)
+			logLineSyncError("push_rejected_message", lineUserID, err)
 		}
 	}
 }
@@ -491,7 +495,7 @@ func (s *MemberService) syncLineAfterDeletion(ctx context.Context, lineUserID st
 	}
 
 	if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
-		log.Printf("link register rich menu: %v", err)
+		logLineSyncError("link_register_rich_menu_after_deletion", lineUserID, err)
 	}
 }
 
