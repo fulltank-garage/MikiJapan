@@ -135,6 +135,14 @@ LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 
 After registration, the API links the verification rich menu and sends a pending-review LINE message. When an admin updates an application to `approved`, the API links the member rich menu and sends an approved LINE message. When an admin updates an application to `rejected`, the API links the rejected rich menu and sends a rejected LINE message. When an admin deletes an application, the API links the register rich menu back to that LINE user. In production, missing required LINE variables now stop the API at startup so bad deploys are easier to catch.
 
+When a customer blocks the LINE Official Account and adds it again, LINE sends a `follow` webhook. Configure the LINE Messaging API webhook URL to:
+
+```text
+https://<public-api-domain>/api/line/webhook
+```
+
+The API verifies `X-Line-Signature` with `LINE_CHANNEL_SECRET`, then links the rich menu from the current database state: approved members get the member rich menu, pending applications get the verify rich menu, rejected applications get the rejected rich menu, and unknown users get the register rich menu.
+
 ## Production Checklist
 
 `APP_ENV=production` validates critical runtime config before the API starts. The API fails fast when these values are missing or unsafe:

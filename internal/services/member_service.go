@@ -254,6 +254,39 @@ func (s *MemberService) RegistrationStatus(ctx context.Context, lineUserID, line
 	return nil, err
 }
 
+func (s *MemberService) SyncLineRichMenuForFollow(ctx context.Context, lineUserID string) error {
+	lineUserID = strings.TrimSpace(lineUserID)
+	if lineUserID == "" {
+		return validationError("ไม่พบ LINE userId")
+	}
+	if s.richMenu == nil {
+		return nil
+	}
+
+	if _, err := s.repo.FindMemberByLineUserID(lineUserID); err == nil {
+		return s.richMenu.LinkMemberRichMenu(ctx, lineUserID)
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	application, err := s.repo.FindApplicationByLineUserID(lineUserID)
+	if err == nil {
+		switch application.Status {
+		case "pending":
+			return s.richMenu.LinkVerifyRichMenu(ctx, lineUserID)
+		case "rejected":
+			return s.richMenu.LinkRejectedRichMenu(ctx, lineUserID)
+		default:
+			return s.richMenu.LinkRegisterRichMenu(ctx, lineUserID)
+		}
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	return s.richMenu.LinkRegisterRichMenu(ctx, lineUserID)
+}
+
 func (s *MemberService) ListApplications(ctx context.Context) ([]MemberResponse, error) {
 	applications, err := s.repo.ListApplications()
 	if err != nil {

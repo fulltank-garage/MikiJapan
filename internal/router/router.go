@@ -28,6 +28,7 @@ func New(deps Dependencies) *gin.Engine {
 
 	healthHandler := handlers.NewHealthHandler()
 	authHandler := handlers.NewAuthHandler(deps.MemberService, deps.AuthService)
+	lineWebhookHandler := handlers.NewLineWebhookHandler(deps.MemberService, deps.Config.LineChannelSecret)
 	memberHandler := handlers.NewMemberHandler(deps.MemberService)
 	memberEventsHandler := handlers.NewMemberEventsHandler(deps.AuthService, deps.MemberEvents)
 	pushNotificationHandler := handlers.NewPushNotificationHandler(deps.PushService)
@@ -43,6 +44,8 @@ func New(deps Dependencies) *gin.Engine {
 	auth.GET("/profile", authHandler.Profile)
 	auth.GET("/profile/:id", authHandler.Profile)
 	auth.POST("/login", authHandler.Login)
+
+	api.POST("/line/webhook", lineWebhookHandler.Handle)
 
 	applications := api.Group("/member-applications", middleware.AdminAuth(deps.AuthService))
 	applications.GET("", memberHandler.ListApplications)
