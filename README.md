@@ -145,6 +145,7 @@ BASE_URL=https://<public-api-domain>
 DATABASE_URL=<railway-postgres-url>
 JWT_SECRET=<32+ random characters>
 UPLOAD_DIR=/app/uploads
+MAX_UPLOAD_MB=2
 LINE_CHANNEL_ID=2010003223
 LINE_CHANNEL_ACCESS_TOKEN=<messaging-api-channel-access-token>
 LINE_CHANNEL_SECRET=<line-channel-secret>
@@ -167,11 +168,14 @@ The API logs warnings, but still starts, for values that are usable while less i
 
 Storefront photos and generated LINE member-card images are written under `UPLOAD_DIR` and served from `/uploads`. On Railway, mount a Volume to `/app/uploads` and keep `UPLOAD_DIR=/app/uploads` so redeploys do not lose files.
 
+Keep storefront uploads at `MAX_UPLOAD_MB=2` while using Railway Volume storage. This keeps image storage and admin loading predictable before moving uploads to object storage.
+
 Railway Volume setup for the API service:
 
 ```bash
 railway volume add --service <api-service-id> --environment <environment-id> --mount-path /app/uploads --json
 railway variables set UPLOAD_DIR=/app/uploads
+railway variables set MAX_UPLOAD_MB=2
 ```
 
 Railway mounts volumes as `root`; this Docker image currently runs with the default container user so it can write to `/app/uploads` after the volume is attached.

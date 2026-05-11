@@ -56,7 +56,7 @@ type Config struct {
 func Load() Config {
 	loadDotEnv(".env")
 
-	maxUploadMB := envInt("MAX_UPLOAD_MB", 5)
+	maxUploadMB := envInt("MAX_UPLOAD_MB", 2)
 
 	return Config{
 		AppEnv: getenv("APP_ENV", "development"),

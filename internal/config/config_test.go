@@ -20,7 +20,7 @@ func productionConfig() Config {
 		LineVerifyRichMenuID:   "richmenu-verify",
 		LineRejectedRichMenuID: "richmenu-rejected",
 		LineVerifyLiffID:       "2010003223-verify",
-		MaxUploadBytes:         5 * 1024 * 1024,
+		MaxUploadBytes:         2 * 1024 * 1024,
 		CacheTTL:               5 * time.Minute,
 		CORSAllowedOrigins:     []string{"https://admin.example.com"},
 		UploadDir:              "/mnt/uploads",
