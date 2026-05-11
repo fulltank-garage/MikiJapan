@@ -183,7 +183,18 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 		member, err := s.repo.FindMemberByLineUserID(lineProfile.UserID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, notFoundError("ไม่พบข้อมูลสมาชิกของ LINE userId นี้")
+				application, appErr := s.repo.FindApplicationByLineUserID(lineProfile.UserID)
+				if appErr == nil {
+					response := applicationToResponse(application)
+					if response.Status == "approved" {
+						_ = s.cache.SetJSON(ctx, cacheKey, response)
+					}
+					return &response, nil
+				}
+				if errors.Is(appErr, gorm.ErrRecordNotFound) {
+					return nil, notFoundError("ไม่พบข้อมูลสมาชิกของ LINE userId นี้")
+				}
+				return nil, appErr
 			}
 			return nil, err
 		}
