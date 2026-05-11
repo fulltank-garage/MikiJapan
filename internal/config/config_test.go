@@ -12,6 +12,8 @@ func productionConfig() Config {
 		BaseURL:                "https://api.example.com",
 		DatabaseURL:            "postgres://user:pass@example.com:5432/app?sslmode=require",
 		JWTSecret:              strings.Repeat("a", 32),
+		JWTTTL:                 24 * time.Hour,
+		JWTRefreshTTL:          30 * 24 * time.Hour,
 		LineChannelID:          "2010003223",
 		LineChannelAccessToken: "token",
 		LineChannelSecret:      "secret",

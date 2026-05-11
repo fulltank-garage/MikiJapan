@@ -44,6 +44,7 @@ func New(deps Dependencies) *gin.Engine {
 	auth.GET("/profile", authHandler.Profile)
 	auth.GET("/profile/:id", authHandler.Profile)
 	auth.POST("/login", authHandler.Login)
+	auth.POST("/refresh", authHandler.Refresh)
 
 	api.POST("/line/webhook", lineWebhookHandler.Handle)
 

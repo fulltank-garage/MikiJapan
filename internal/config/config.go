@@ -26,6 +26,7 @@ type Config struct {
 
 	JWTSecret     string
 	JWTTTL        time.Duration
+	JWTRefreshTTL time.Duration
 	AdminEmail    string
 	AdminPassword string
 	AdminName     string
@@ -74,6 +75,7 @@ func Load() Config {
 
 		JWTSecret:     getenv("JWT_SECRET", "change-me-in-production"),
 		JWTTTL:        time.Duration(envInt("JWT_TTL_HOURS", 24)) * time.Hour,
+		JWTRefreshTTL: time.Duration(envInt("JWT_REFRESH_TTL_DAYS", 30)) * 24 * time.Hour,
 		AdminEmail:    getenv("ADMIN_EMAIL", "admin@mikijapan.local"),
 		AdminPassword: getenv("ADMIN_PASSWORD", "admin1234"),
 		AdminName:     getenv("ADMIN_NAME", "MikiJapan Admin"),
@@ -146,6 +148,9 @@ func (c Config) Validate() error {
 	}
 	if c.CacheTTL <= 0 {
 		problems = append(problems, "CACHE_TTL_SECONDS must be greater than 0")
+	}
+	if c.JWTRefreshTTL <= c.JWTTTL {
+		problems = append(problems, "JWT_REFRESH_TTL_DAYS must be longer than JWT_TTL_HOURS")
 	}
 
 	if len(problems) > 0 {

@@ -99,6 +99,22 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, session)
 }
 
+func (h *AuthHandler) Refresh(c *gin.Context) {
+	var input services.RefreshInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		httpx.BadRequest(c, "รูปแบบข้อมูลต่ออายุ token ไม่ถูกต้อง")
+		return
+	}
+
+	session, err := h.authService.Refresh(input)
+	if err != nil {
+		httpx.Error(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, session)
+}
+
 func firstNonEmpty(values ...string) string {
 	for _, value := range values {
 		if strings.TrimSpace(value) != "" {
