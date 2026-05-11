@@ -144,6 +144,7 @@ APP_ENV=production
 BASE_URL=https://<public-api-domain>
 DATABASE_URL=<railway-postgres-url>
 JWT_SECRET=<32+ random characters>
+UPLOAD_DIR=/app/uploads
 LINE_CHANNEL_ID=2010003223
 LINE_CHANNEL_ACCESS_TOKEN=<messaging-api-channel-access-token>
 LINE_CHANNEL_SECRET=<line-channel-secret>
@@ -158,13 +159,22 @@ REQUIRE_LINE_ID_TOKEN=true
 The API logs warnings, but still starts, for values that are usable while less ideal:
 
 - `CORS_ALLOWED_ORIGINS=*`: replace with exact Vercel app domains when stable.
-- `UPLOAD_DIR=uploads`: keep a Railway Volume mounted to this path, or migrate uploads to object storage.
+- `UPLOAD_DIR=uploads`: this is fine for local development only. In Railway production, use `UPLOAD_DIR=/app/uploads` and mount a Volume to `/app/uploads`.
 - `REDIS_REQUIRED=false`: cache/realtime can continue without Redis, but production consistency is weaker.
 - `ADMIN_PASSWORD=admin1234`: change before handing the system to store staff.
 
 ## Upload Storage
 
-Storefront photos and generated LINE member-card images are written under `UPLOAD_DIR` and served from `/uploads`. On Railway, mount a Volume to the same `UPLOAD_DIR` so redeploys do not lose files.
+Storefront photos and generated LINE member-card images are written under `UPLOAD_DIR` and served from `/uploads`. On Railway, mount a Volume to `/app/uploads` and keep `UPLOAD_DIR=/app/uploads` so redeploys do not lose files.
+
+Railway Volume setup for the API service:
+
+```bash
+railway volume add --service <api-service-id> --environment <environment-id> --mount-path /app/uploads --json
+railway variables set UPLOAD_DIR=/app/uploads
+```
+
+Railway mounts volumes as `root`; this Docker image currently runs with the default container user so it can write to `/app/uploads` after the volume is attached.
 
 Recommended later migration path to Cloudflare R2:
 

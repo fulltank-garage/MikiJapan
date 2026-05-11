@@ -10,12 +10,12 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /out/mikijapan-api ./cmd/api
 FROM alpine:3.22
 
 WORKDIR /app
-RUN adduser -D -H appuser
+ENV UPLOAD_DIR=/app/uploads
 COPY --from=build /out/mikijapan-api /app/mikijapan-api
 COPY --from=build /src/assets /app/assets
 COPY .env.example /app/.env.example
-RUN mkdir -p /app/uploads/storefronts && chown -R appuser:appuser /app
+RUN mkdir -p /app/uploads/storefronts
+VOLUME ["/app/uploads"]
 
-USER appuser
 EXPOSE 8080
 CMD ["/app/mikijapan-api"]
