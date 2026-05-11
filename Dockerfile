@@ -15,7 +15,6 @@ COPY --from=build /out/mikijapan-api /app/mikijapan-api
 COPY --from=build /src/assets /app/assets
 COPY .env.example /app/.env.example
 RUN mkdir -p /app/uploads/storefronts
-VOLUME ["/app/uploads"]
 
 EXPOSE 8080
 CMD ["/app/mikijapan-api"]
