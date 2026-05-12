@@ -22,6 +22,7 @@ export type PointWallet = {
 }
 
 const walletEndpoint = import.meta.env.VITE_POINT_WALLET_ENDPOINT ?? '/points/wallet'
+const scanEndpoint = import.meta.env.VITE_POINT_SCAN_ENDPOINT ?? '/points/scan'
 
 const getFirstValue = (...values: Array<string | null | undefined>) =>
   values.find((value) => value?.trim())?.trim()
@@ -71,6 +72,24 @@ export const getPointWallet = async (lineIdentity?: LineIdentity) => {
     params: getWalletParams(lineIdentity),
     headers: getLineHeaders(lineIdentity),
   })
+
+  return data
+}
+
+export const scanPointCode = async (
+  code: string,
+  lineIdentity?: LineIdentity,
+) => {
+  const { data } = await api.post<PointWallet>(
+    scanEndpoint,
+    {
+      code,
+      ...getWalletParams(lineIdentity),
+    },
+    {
+      headers: getLineHeaders(lineIdentity),
+    },
+  )
 
   return data
 }

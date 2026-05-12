@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser'
+import { NotFoundException } from '@zxing/library'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import mikiJapanLogo from './assets/miki-japan-logo.jpg'
 import {
   getLineIdentity,
@@ -8,10 +10,12 @@ import {
 } from './lib/liff'
 import {
   getPointWallet,
+  scanPointCode,
   type PointWallet,
 } from './services/pointWalletService'
 
 type ViewStatus = 'loading' | 'ready' | 'error'
+type ScanStatus = 'idle' | 'starting' | 'scanning' | 'submitting' | 'success' | 'error'
 
 const formatter = new Intl.NumberFormat('th-TH')
 
@@ -43,46 +47,6 @@ const getMemberNo = (id?: string) => {
   return compactId ? `MJ${compactId.padStart(10, '0')}` : 'MJ0000000000'
 }
 
-function BellIcon() {
-  return (
-    <svg aria-hidden="true" className="size-8" fill="none" viewBox="0 0 24 24">
-      <path
-        d="M18 9.7c0-3.5-2.3-6.2-6-6.2s-6 2.7-6 6.2v3.5l-1.8 2.9h15.6L18 13.2V9.7Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M9.7 19.1c.5.9 1.3 1.4 2.3 1.4s1.8-.5 2.3-1.4"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-    </svg>
-  )
-}
-
-function QrIcon() {
-  return (
-    <svg aria-hidden="true" className="size-9" fill="none" viewBox="0 0 24 24">
-      <path
-        d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Z"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M14 14h2.5v2.5H14V14Zm4 0h2v6h-6v-2m4 0h2"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  )
-}
-
 function ScanIcon() {
   return (
     <svg aria-hidden="true" className="size-8" fill="none" viewBox="0 0 24 24">
@@ -99,6 +63,198 @@ function ScanIcon() {
         strokeWidth="2"
       />
     </svg>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
+      <path
+        d="m6 6 12 12M18 6 6 18"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2"
+      />
+    </svg>
+  )
+}
+
+type QrScannerDialogProps = {
+  isOpen: boolean
+  status: ScanStatus
+  message: string
+  onClose: () => void
+  onScan: (code: string) => Promise<void>
+}
+
+function QrScannerDialog({
+  isOpen,
+  status,
+  message,
+  onClose,
+  onScan,
+}: QrScannerDialogProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const controlsRef = useRef<IScannerControls | null>(null)
+  const readerRef = useRef<BrowserQRCodeReader | null>(null)
+  const isResolvingRef = useRef(false)
+  const [cameraMessage, setCameraMessage] = useState('')
+  const [scannerStatus, setScannerStatus] = useState<ScanStatus>('idle')
+  const [retryKey, setRetryKey] = useState(0)
+
+  useEffect(() => {
+    if (!isOpen) {
+      controlsRef.current?.stop()
+      controlsRef.current = null
+      isResolvingRef.current = false
+      return
+    }
+
+    let isMounted = true
+    const reader = new BrowserQRCodeReader()
+    readerRef.current = reader
+    queueMicrotask(() => {
+      if (!isMounted) {
+        return
+      }
+
+      setScannerStatus('starting')
+      setCameraMessage('กำลังเปิดกล้อง')
+    })
+
+    const startScanner = async () => {
+      try {
+        if (!videoRef.current) {
+          throw new Error('video element is not ready')
+        }
+
+        const videoInputDevices =
+          await BrowserQRCodeReader.listVideoInputDevices()
+        const backCamera =
+          videoInputDevices.find((device) =>
+            /back|rear|environment|หลัง/i.test(device.label),
+          ) ?? videoInputDevices[0]
+
+        const controls = await reader.decodeFromVideoDevice(
+          backCamera?.deviceId,
+          videoRef.current,
+          (result, error) => {
+            if (result && !isResolvingRef.current) {
+              isResolvingRef.current = true
+              controlsRef.current?.stop()
+              void onScan(result.getText())
+              return
+            }
+
+            if (error && !(error instanceof NotFoundException)) {
+              setCameraMessage('อ่าน QR Code ไม่สำเร็จ กรุณาลองขยับกล้องอีกครั้ง')
+            }
+          },
+        )
+
+        if (!isMounted) {
+          controls.stop()
+          return
+        }
+
+        controlsRef.current = controls
+        setScannerStatus('scanning')
+        setCameraMessage('วาง QR Code ให้อยู่ในกรอบสแกน')
+      } catch {
+        if (!isMounted) {
+          return
+        }
+
+        setScannerStatus('error')
+        setCameraMessage('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องแล้วลองใหม่')
+      }
+    }
+
+    void startScanner()
+
+    return () => {
+      isMounted = false
+      controlsRef.current?.stop()
+      controlsRef.current = null
+      readerRef.current = null
+    }
+  }, [isOpen, onScan, retryKey])
+
+  if (!isOpen) {
+    return null
+  }
+
+  const visibleStatus = status === 'idle' ? scannerStatus : status
+  const visibleMessage = message || cameraMessage
+  const canRetry = visibleStatus === 'error'
+
+  return (
+    <div
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-end bg-black/55 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] sm:items-center sm:justify-center"
+      role="dialog"
+    >
+      <div className="w-full max-w-md overflow-hidden rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-[var(--color-muted)]">
+              Miki Japan
+            </p>
+            <h2 className="text-lg font-semibold text-[var(--color-text)]">
+              สแกน QR Code สะสมคะแนน
+            </h2>
+          </div>
+          <button
+            aria-label="ปิดสแกน QR Code"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--color-border)] text-[var(--color-primary-dark)]"
+            onClick={onClose}
+            type="button"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="p-4">
+          <div className="relative overflow-hidden rounded-[1.25rem] bg-black">
+            <video
+              className="aspect-[3/4] w-full object-cover"
+              muted
+              playsInline
+              ref={videoRef}
+            />
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <div className="size-56 max-h-[70%] max-w-[70%] rounded-[1.25rem] border-4 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,.28)]" />
+            </div>
+          </div>
+
+          <div
+            className="mt-4 rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-center text-sm font-medium text-[var(--color-text)]"
+            role="status"
+          >
+            {visibleStatus === 'submitting'
+              ? 'อ่าน QR Code แล้ว กำลังบันทึกคะแนน'
+              : visibleMessage}
+          </div>
+
+          {canRetry ? (
+            <button
+              className="mt-3 min-h-12 w-full rounded-[1rem] bg-[var(--color-primary)] px-4 text-sm font-semibold text-white"
+              onClick={() => {
+                controlsRef.current?.stop()
+                controlsRef.current = null
+                setScannerStatus('idle')
+                setCameraMessage('')
+                isResolvingRef.current = false
+                setRetryKey((current) => current + 1)
+              }}
+              type="button"
+            >
+              ลองเปิดกล้องอีกครั้ง
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -155,6 +311,9 @@ function App() {
   const [lineIdentity, setLineIdentity] = useState<LineIdentity | null>(null)
   const [viewStatus, setViewStatus] = useState<ViewStatus>('loading')
   const [notice, setNotice] = useState('')
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
+  const [scanStatus, setScanStatus] = useState<ScanStatus>('idle')
+  const [scanMessage, setScanMessage] = useState('')
 
   const loadWallet = useCallback(async () => {
     try {
@@ -188,6 +347,37 @@ function App() {
   useEffect(() => {
     void Promise.resolve().then(loadWallet)
   }, [loadWallet])
+
+  const closeScanner = useCallback(() => {
+    setIsScannerOpen(false)
+    setScanStatus('idle')
+    setScanMessage('')
+  }, [])
+
+  const handleScan = useCallback(
+    async (code: string) => {
+      setScanStatus('submitting')
+      setScanMessage('')
+
+      try {
+        const updatedWallet = await scanPointCode(code, lineIdentity ?? undefined)
+        setWallet(updatedWallet)
+        setScanStatus('success')
+        setScanMessage('บันทึกคะแนนเรียบร้อยแล้ว')
+        window.setTimeout(closeScanner, 900)
+      } catch (error) {
+        const apiMessage = (
+          error as { response?: { data?: { message?: string } } }
+        )?.response?.data?.message
+        setScanStatus('error')
+        setScanMessage(
+          apiMessage ??
+            'สแกน QR Code ได้แล้ว แต่ยังไม่สามารถบันทึกคะแนนได้ กรุณาลองใหม่อีกครั้ง',
+        )
+      }
+    },
+    [closeScanner, lineIdentity],
+  )
 
   const displayName = useMemo(() => {
     if (!wallet) {
@@ -252,22 +442,6 @@ function App() {
                   className="size-24 rounded-full border-4 border-white bg-white object-cover shadow-lg"
                   src={mikiJapanLogo}
                 />
-                <div className="flex items-center gap-3">
-                  <button
-                    aria-label="การแจ้งเตือน"
-                    className="grid size-12 place-items-center rounded-full bg-white text-[var(--color-primary-dark)] shadow-md"
-                    type="button"
-                  >
-                    <BellIcon />
-                  </button>
-                  <button
-                    aria-label="แสดง QR Code"
-                    className="grid size-12 place-items-center rounded-full bg-white text-[var(--color-primary-dark)] shadow-md"
-                    type="button"
-                  >
-                    <QrIcon />
-                  </button>
-                </div>
               </div>
 
               <div className="relative mt-6 text-center">
@@ -295,6 +469,11 @@ function App() {
 
             <button
               className="mt-4 flex min-h-16 w-full items-center justify-center gap-3 rounded-[1.25rem] bg-[var(--color-primary)] px-5 text-base font-semibold tracking-wide text-white shadow-sm transition active:scale-[0.99]"
+              onClick={() => {
+                setScanStatus('idle')
+                setScanMessage('')
+                setIsScannerOpen(true)
+              }}
               type="button"
             >
               <ScanIcon />
@@ -327,6 +506,13 @@ function App() {
           </div>
         ) : null}
       </section>
+      <QrScannerDialog
+        isOpen={isScannerOpen}
+        message={scanMessage}
+        onClose={closeScanner}
+        onScan={handleScan}
+        status={scanStatus}
+      />
     </main>
   )
 }
