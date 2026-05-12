@@ -90,6 +90,21 @@ func (p *PushSubscription) BeforeCreate(_ *gorm.DB) error {
 	return nil
 }
 
+type RichMenuSyncState struct {
+	Scope string `gorm:"size:64;primaryKey"`
+
+	RichMenuID string `gorm:"size:128;not null"`
+	Status     string `gorm:"size:32;not null"`
+	Total      int
+	Success    int
+	Failed     int
+	LastError  string `gorm:"size:2048"`
+	SyncedAt   *time.Time
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type LegacyRegisteredMember struct {
 	ID string `gorm:"type:uuid;primaryKey"`
 

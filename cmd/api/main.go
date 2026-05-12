@@ -17,6 +17,8 @@ import (
 )
 
 func main() {
+	appCtx := context.Background()
+
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
 		log.Fatalf("invalid configuration: %v", err)
@@ -37,7 +39,7 @@ func main() {
 		log.Fatalf("connect postgres: %v", err)
 	}
 
-	cacheStore, err := cache.New(context.Background(), cfg)
+	cacheStore, err := cache.New(appCtx, cfg)
 	if err != nil {
 		log.Fatalf("connect redis: %v", err)
 	}
@@ -57,6 +59,7 @@ func main() {
 	memberEvents := realtime.NewHub(context.Background(), cacheStore)
 	pushNotificationService := services.NewPushNotificationService(cfg, pushSubscriptionRepo)
 	memberService := services.NewMemberService(cfg, memberRepo, cacheStore, lineVerifier, richMenuService, memberCardService, memberEvents, pushNotificationService)
+	memberService.StartMemberRichMenuAutoSync(appCtx)
 	authService := services.NewAuthService(cfg)
 
 	engine := router.New(router.Dependencies{

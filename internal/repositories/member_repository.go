@@ -116,6 +116,12 @@ func (r *MemberRepository) ListMembers() ([]models.Member, error) {
 	return members, err
 }
 
+func (r *MemberRepository) ListMembersWithLineUserID() ([]models.Member, error) {
+	var members []models.Member
+	err := r.db.Where("line_user_id IS NOT NULL AND line_user_id <> ''").Order("created_at ASC").Find(&members).Error
+	return members, err
+}
+
 func (r *MemberRepository) FindMemberByLineUserID(lineUserID string) (*models.Member, error) {
 	var member models.Member
 	if err := r.db.Where("line_user_id = ?", lineUserID).First(&member).Error; err != nil {
@@ -186,6 +192,31 @@ func (r *MemberRepository) DeleteMemberWithApplication(member *models.Member) er
 
 		return tx.Unscoped().Where("id = ?", member.ApplicationID).Delete(&models.MemberApplication{}).Error
 	})
+}
+
+func (r *MemberRepository) FindRichMenuSyncState(scope string) (*models.RichMenuSyncState, error) {
+	var state models.RichMenuSyncState
+	if err := r.db.Where("scope = ?", scope).First(&state).Error; err != nil {
+		return nil, err
+	}
+
+	return &state, nil
+}
+
+func (r *MemberRepository) SaveRichMenuSyncState(state *models.RichMenuSyncState) error {
+	return r.db.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "scope"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"rich_menu_id",
+			"status",
+			"total",
+			"success",
+			"failed",
+			"last_error",
+			"synced_at",
+			"updated_at",
+		}),
+	}).Create(state).Error
 }
 
 func memberFromApplication(application *models.MemberApplication) models.Member {
