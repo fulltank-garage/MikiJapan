@@ -41,6 +41,7 @@ func New(deps Dependencies) *gin.Engine {
 	auth := api.Group("/auth")
 	auth.POST("/register", authHandler.Register)
 	auth.GET("/registration-status", authHandler.RegistrationStatus)
+	auth.POST("/rich-menu/sync", authHandler.SyncRichMenu)
 	auth.GET("/profile", authHandler.Profile)
 	auth.GET("/profile/:id", authHandler.Profile)
 	auth.POST("/login", authHandler.Login)

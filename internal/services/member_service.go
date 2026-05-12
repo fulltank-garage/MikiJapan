@@ -58,6 +58,12 @@ type MemberResponse struct {
 	LineUserID         string `json:"lineUserId,omitempty"`
 }
 
+type RichMenuSyncResponse struct {
+	Status     string `json:"status"`
+	RichMenu   string `json:"richMenu"`
+	LineUserID string `json:"lineUserId,omitempty"`
+}
+
 type MemberService struct {
 	cfg          config.Config
 	repo         *repositories.MemberRepository
@@ -266,36 +272,74 @@ func (s *MemberService) RegistrationStatus(ctx context.Context, lineUserID, line
 }
 
 func (s *MemberService) SyncLineRichMenuForFollow(ctx context.Context, lineUserID string) error {
+	_, err := s.syncLineRichMenuByLineUserID(ctx, lineUserID)
+	return err
+}
+
+func (s *MemberService) SyncLineRichMenu(ctx context.Context, lineUserID, lineIDToken string) (*RichMenuSyncResponse, error) {
+	lineProfile, err := s.lineVerifier.Resolve(ctx, lineUserID, lineIDToken, "", "")
+	if err != nil {
+		return nil, err
+	}
+
+	if lineProfile.UserID == "" {
+		return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
+	}
+
+	return s.syncLineRichMenuByLineUserID(ctx, lineProfile.UserID)
+}
+
+func (s *MemberService) syncLineRichMenuByLineUserID(ctx context.Context, lineUserID string) (*RichMenuSyncResponse, error) {
 	lineUserID = strings.TrimSpace(lineUserID)
 	if lineUserID == "" {
-		return validationError("ไม่พบ LINE userId")
+		return nil, validationError("ไม่พบ LINE userId")
 	}
 	if s.richMenu == nil {
-		return nil
+		return &RichMenuSyncResponse{Status: "unknown", RichMenu: "none", LineUserID: lineUserID}, nil
 	}
 
 	if _, err := s.repo.FindMemberByLineUserID(lineUserID); err == nil {
-		return s.richMenu.LinkMemberRichMenu(ctx, lineUserID)
+		if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
+			return nil, err
+		}
+		return &RichMenuSyncResponse{Status: "approved", RichMenu: "member", LineUserID: lineUserID}, nil
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return err
+		return nil, err
 	}
 
 	application, err := s.repo.FindApplicationByLineUserID(lineUserID)
 	if err == nil {
 		switch application.Status {
 		case "pending":
-			return s.richMenu.LinkVerifyRichMenu(ctx, lineUserID)
+			if err := s.richMenu.LinkVerifyRichMenu(ctx, lineUserID); err != nil {
+				return nil, err
+			}
+			return &RichMenuSyncResponse{Status: "pending", RichMenu: "verify", LineUserID: lineUserID}, nil
+		case "approved":
+			if err := s.richMenu.LinkMemberRichMenu(ctx, lineUserID); err != nil {
+				return nil, err
+			}
+			return &RichMenuSyncResponse{Status: "approved", RichMenu: "member", LineUserID: lineUserID}, nil
 		case "rejected":
-			return s.richMenu.LinkRejectedRichMenu(ctx, lineUserID)
+			if err := s.richMenu.LinkRejectedRichMenu(ctx, lineUserID); err != nil {
+				return nil, err
+			}
+			return &RichMenuSyncResponse{Status: "rejected", RichMenu: "rejected", LineUserID: lineUserID}, nil
 		default:
-			return s.richMenu.LinkRegisterRichMenu(ctx, lineUserID)
+			if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
+				return nil, err
+			}
+			return &RichMenuSyncResponse{Status: "register", RichMenu: "register", LineUserID: lineUserID}, nil
 		}
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return err
+		return nil, err
 	}
 
-	return s.richMenu.LinkRegisterRichMenu(ctx, lineUserID)
+	if err := s.richMenu.LinkRegisterRichMenu(ctx, lineUserID); err != nil {
+		return nil, err
+	}
+	return &RichMenuSyncResponse{Status: "register", RichMenu: "register", LineUserID: lineUserID}, nil
 }
 
 func (s *MemberService) ListApplications(ctx context.Context) ([]MemberResponse, error) {
