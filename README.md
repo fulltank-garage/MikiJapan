@@ -130,6 +130,7 @@ LINE_REGISTER_RICH_MENU_ID=<rich menu id for new registrations>
 LINE_MEMBER_RICH_MENU_ID=<rich menu id for approved members>
 LINE_VERIFY_RICH_MENU_ID=<rich menu id for pending verification>
 LINE_REJECTED_RICH_MENU_ID=<rich menu id for rejected applications>
+LINE_MENU_SYNC_RICH_MENU_ID=<rich menu id for menu sync shortcut>
 LINE_VERIFY_LIFF_ID=<LIFF id for pending verification page>
 ```
 
@@ -161,6 +162,7 @@ LINE_REGISTER_RICH_MENU_ID=<register-rich-menu-id>
 LINE_VERIFY_RICH_MENU_ID=<verify-rich-menu-id>
 LINE_MEMBER_RICH_MENU_ID=<member-rich-menu-id>
 LINE_REJECTED_RICH_MENU_ID=<rejected-rich-menu-id>
+LINE_MENU_SYNC_RICH_MENU_ID=<menu-sync-rich-menu-id>
 LINE_VERIFY_LIFF_ID=<verify-liff-id>
 REQUIRE_LINE_ID_TOKEN=true
 ```
