@@ -49,7 +49,7 @@ const getMemberNo = (id?: string) => {
 
 function ScanIcon() {
   return (
-    <svg aria-hidden="true" className="size-8" fill="none" viewBox="0 0 24 24">
+    <svg aria-hidden="true" className="size-7" fill="none" viewBox="0 0 24 24">
       <path
         d="M8 4H5.8C4.8 4 4 4.8 4 5.8V8m12-4h2.2c1 0 1.8.8 1.8 1.8V8M8 20H5.8A1.8 1.8 0 0 1 4 18.2V16m16 0v2.2c0 1-.8 1.8-1.8 1.8H16"
         stroke="currentColor"
@@ -66,6 +66,20 @@ function ScanIcon() {
   )
 }
 
+function BackIcon() {
+  return (
+    <svg aria-hidden="true" className="size-7" fill="none" viewBox="0 0 24 24">
+      <path
+        d="M15 6 9 12l6 6"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2.4"
+      />
+    </svg>
+  )
+}
+
 function CloseIcon() {
   return (
     <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
@@ -77,6 +91,32 @@ function CloseIcon() {
       />
     </svg>
   )
+}
+
+function CameraIcon() {
+  return (
+    <svg aria-hidden="true" className="size-5" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M9.2 4.5 7.8 6.3H5.7A3.7 3.7 0 0 0 2 10v6.3A3.7 3.7 0 0 0 5.7 20h12.6a3.7 3.7 0 0 0 3.7-3.7V10a3.7 3.7 0 0 0-3.7-3.7h-2.1l-1.4-1.8H9.2Zm2.8 4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Zm0 2.2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z" />
+    </svg>
+  )
+}
+
+function RefreshIcon() {
+  return (
+    <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
+      <path
+        d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+    </svg>
+  )
+}
+
+function StopIcon() {
+  return <span aria-hidden="true" className="size-3 rounded-[2px] bg-current" />
 }
 
 type QrScannerDialogProps = {
@@ -98,12 +138,13 @@ function QrScannerDialog({
   const controlsRef = useRef<IScannerControls | null>(null)
   const readerRef = useRef<BrowserQRCodeReader | null>(null)
   const isResolvingRef = useRef(false)
+  const [isCameraActive, setIsCameraActive] = useState(false)
   const [cameraMessage, setCameraMessage] = useState('')
   const [scannerStatus, setScannerStatus] = useState<ScanStatus>('idle')
   const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !isCameraActive) {
       controlsRef.current?.stop()
       controlsRef.current = null
       isResolvingRef.current = false
@@ -178,80 +219,146 @@ function QrScannerDialog({
       controlsRef.current = null
       readerRef.current = null
     }
-  }, [isOpen, onScan, retryKey])
+  }, [isCameraActive, isOpen, onScan, retryKey])
 
   if (!isOpen) {
     return null
   }
 
-  const visibleStatus = status === 'idle' ? scannerStatus : status
+  const visibleStatus = isCameraActive && status === 'idle' ? scannerStatus : status
   const visibleMessage = message || cameraMessage
-  const canRetry = visibleStatus === 'error'
+  const isScanning = isCameraActive && visibleStatus !== 'error'
 
   return (
     <div
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end bg-black/55 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] sm:items-center sm:justify-center"
+      className="fixed inset-0 z-50 bg-white text-[#111]"
       role="dialog"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 py-3">
-          <div>
-            <p className="text-sm font-medium text-[var(--color-muted)]">
-              Miki Japan
-            </p>
-            <h2 className="text-lg font-semibold text-[var(--color-text)]">
-              สแกน QR Code สะสมคะแนน
-            </h2>
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+18px)]">
+        <div className="grid grid-cols-[44px_1fr_44px] items-center gap-2">
+          <button
+            aria-label="ย้อนกลับ"
+            className="grid size-11 place-items-center rounded-full text-[#111]"
+            onClick={() => {
+              setIsCameraActive(false)
+              onClose()
+            }}
+            type="button"
+          >
+            <BackIcon />
+          </button>
+          <div className="min-w-0 text-center">
+            <h2 className="truncate text-lg font-semibold">Miki Japan</h2>
+            <p className="truncate text-sm text-black/35">miki-japan-point-wallet</p>
           </div>
           <button
             aria-label="ปิดสแกน QR Code"
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--color-border)] text-[var(--color-primary-dark)]"
-            onClick={onClose}
+            className="grid size-11 place-items-center rounded-full text-[#111]"
+            onClick={() => {
+              setIsCameraActive(false)
+              onClose()
+            }}
             type="button"
           >
             <CloseIcon />
           </button>
         </div>
 
-        <div className="p-4">
-          <div className="relative overflow-hidden rounded-[1.25rem] bg-black">
-            <video
-              className="aspect-[3/4] w-full object-cover"
-              muted
-              playsInline
-              ref={videoRef}
-            />
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <div className="size-56 max-h-[70%] max-w-[70%] rounded-[1.25rem] border-4 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,.28)]" />
-            </div>
+        <button
+          aria-label="ย้อนกลับ"
+          className="mt-7 grid size-12 place-items-center rounded-full bg-[#222] text-white shadow-md"
+          onClick={() => {
+            setIsCameraActive(false)
+            onClose()
+          }}
+          type="button"
+        >
+          <BackIcon />
+        </button>
+
+        <div className="flex flex-1 flex-col items-center">
+          <h1 className="mt-14 text-center text-4xl font-medium tracking-wide">
+            สแกน QR Code
+          </h1>
+
+          <div className="mt-12 flex min-h-[320px] w-full items-center justify-center">
+            {isScanning ? (
+              <div className="relative w-full max-w-[320px] overflow-hidden rounded-[1.25rem] border-[5px] border-white bg-black shadow-[0_18px_42px_rgba(0,0,0,.28)]">
+                <video
+                  className="aspect-square w-full object-cover"
+                  muted
+                  playsInline
+                  ref={videoRef}
+                />
+              </div>
+            ) : (
+              <p className="px-8 text-center text-xl font-normal text-[#333]">
+                กดปุ่มด้านล่างเพื่อเริ่มสแกน
+              </p>
+            )}
           </div>
 
           <div
-            className="mt-4 rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-center text-sm font-medium text-[var(--color-text)]"
+            className="mt-auto min-h-8 text-center text-xl font-normal text-[#222]"
             role="status"
           >
             {visibleStatus === 'submitting'
               ? 'อ่าน QR Code แล้ว กำลังบันทึกคะแนน'
-              : visibleMessage}
+              : isCameraActive
+                ? visibleMessage
+                : ''}
           </div>
 
-          {canRetry ? (
-            <button
-              className="mt-3 min-h-12 w-full rounded-[1rem] bg-[var(--color-primary)] px-4 text-sm font-semibold text-white"
-              onClick={() => {
+          <button
+            className="mt-4 flex items-center justify-center gap-2 text-xl font-normal text-[#222]"
+            onClick={() => {
+              const shouldRestartCamera = isCameraActive
+              controlsRef.current?.stop()
+              controlsRef.current = null
+              setScannerStatus('idle')
+              setCameraMessage('')
+              setIsCameraActive(false)
+              isResolvingRef.current = false
+              if (shouldRestartCamera) {
+                queueMicrotask(() => {
+                  setIsCameraActive(true)
+                  setRetryKey((current) => current + 1)
+                })
+              }
+            }}
+            type="button"
+          >
+            <span>รีเฟรช</span>
+            <RefreshIcon />
+          </button>
+
+          <button
+            className={`mt-10 flex min-h-20 w-full max-w-[360px] items-center justify-center gap-4 rounded-full px-8 text-xl font-medium tracking-[0.08em] shadow-sm transition active:scale-[0.99] ${
+              isScanning
+                ? 'bg-[#e8382f] text-black'
+                : 'bg-[#48b74f] text-black'
+            }`}
+            onClick={() => {
+              if (isScanning) {
                 controlsRef.current?.stop()
                 controlsRef.current = null
+                setIsCameraActive(false)
                 setScannerStatus('idle')
                 setCameraMessage('')
                 isResolvingRef.current = false
-                setRetryKey((current) => current + 1)
-              }}
-              type="button"
-            >
-              ลองเปิดกล้องอีกครั้ง
-            </button>
-          ) : null}
+                return
+              }
+
+              setScannerStatus('idle')
+              setCameraMessage('')
+              setIsCameraActive(true)
+            }}
+            type="button"
+          >
+            {isScanning ? <StopIcon /> : <CameraIcon />}
+            <span>{isScanning ? 'หยุดสแกน' : 'เริ่มสแกน QR Code'}</span>
+          </button>
         </div>
       </div>
     </div>
@@ -284,7 +391,7 @@ function WalletSkeleton() {
 
 function AppHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[color:var(--color-surface)]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)] shadow-sm backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)] shadow-sm">
       <div className="mx-auto flex w-full max-w-md items-center gap-3">
         <img
           alt="Miki Japan"
@@ -434,35 +541,35 @@ function App() {
               </div>
             </section>
 
-            <section className="relative mt-4 overflow-hidden rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-primary)] px-5 py-6 text-white shadow-lg">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,.22),transparent_34%),linear-gradient(135deg,rgba(255,255,255,.1),transparent_45%,rgba(70,41,24,.24))]" />
-              <div className="relative flex items-start justify-between gap-4">
+            <section className="relative mt-4 aspect-[1.586/1] overflow-hidden rounded-[1rem] border border-[color:var(--color-border)] bg-[var(--color-primary)] px-5 py-4 text-white shadow-[0_14px_26px_rgba(77,53,39,.18)]">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,.24),transparent_30%),linear-gradient(135deg,rgba(255,255,255,.12),transparent_48%,rgba(70,41,24,.24))]" />
+              <div className="relative flex items-start justify-center">
                 <img
                   alt="Miki Japan"
-                  className="size-24 rounded-full border-4 border-white bg-white object-cover shadow-lg"
+                  className="size-16 rounded-full border-[3px] border-white bg-white object-cover shadow-md"
                   src={mikiJapanLogo}
                 />
               </div>
 
-              <div className="relative mt-6 text-center">
-                <p className="text-3xl font-light tracking-wide text-white/95">
+              <div className="relative mt-4 text-center">
+                <p className="text-2xl font-light tracking-wide text-white/95">
                   Miki Japan
                 </p>
-                <p className="mt-1 text-4xl font-semibold leading-tight text-white">
+                <p className="mt-0.5 text-3xl font-semibold leading-tight text-white">
                   Member
                 </p>
               </div>
 
-              <div className="relative mt-6 flex items-end justify-between gap-4 text-white">
+              <div className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-4 text-white">
                 <div>
-                  <p className="text-sm font-semibold text-white/85">Member no.</p>
-                  <p className="mt-1 text-base font-medium tracking-wider">
+                  <p className="text-xs font-semibold text-white/85">Member no.</p>
+                  <p className="mt-1 text-sm font-medium tracking-wider">
                     {getMemberNo(wallet.member.id)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-white/85">Valid till</p>
-                  <p className="mt-1 text-base font-medium">{expiryDateLabel}</p>
+                  <p className="text-xs font-semibold text-white/85">Valid till</p>
+                  <p className="mt-1 text-sm font-medium">{expiryDateLabel}</p>
                 </div>
               </div>
             </section>
