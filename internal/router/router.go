@@ -47,6 +47,8 @@ func New(deps Dependencies) *gin.Engine {
 	auth.POST("/login", authHandler.Login)
 	auth.POST("/refresh", authHandler.Refresh)
 
+	api.GET("/points/wallet", authHandler.PointWallet)
+
 	api.POST("/line/webhook", lineWebhookHandler.Handle)
 
 	applications := api.Group("/member-applications", middleware.AdminAuth(deps.AuthService))

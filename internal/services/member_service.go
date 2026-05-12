@@ -64,6 +64,16 @@ type RichMenuSyncResponse struct {
 	LineUserID string `json:"lineUserId,omitempty"`
 }
 
+type PointWalletResponse struct {
+	Member       MemberResponse `json:"member"`
+	Available    int            `json:"available"`
+	Pending      int            `json:"pending"`
+	Redeemed     int            `json:"redeemed"`
+	Lifetime     int            `json:"lifetime"`
+	Tier         string         `json:"tier"`
+	NextRewardAt int            `json:"nextRewardAt"`
+}
+
 type MemberService struct {
 	cfg          config.Config
 	repo         *repositories.MemberRepository
@@ -237,6 +247,26 @@ func (s *MemberService) Profile(ctx context.Context, lineUserID, lineIDToken, id
 	}
 
 	return nil, validationError("กรุณาส่ง lineUserId หรือ lineIdToken จาก LIFF")
+}
+
+func (s *MemberService) PointWallet(ctx context.Context, lineUserID, lineIDToken string) (*PointWalletResponse, error) {
+	member, err := s.Profile(ctx, lineUserID, lineIDToken, "")
+	if err != nil {
+		return nil, err
+	}
+	if member.Status != "approved" {
+		return nil, notFoundError("ยังไม่พบข้อมูลสมาชิกที่ผ่านการยืนยัน")
+	}
+
+	return &PointWalletResponse{
+		Member:       *member,
+		Available:    0,
+		Pending:      0,
+		Redeemed:     0,
+		Lifetime:     0,
+		Tier:         "Member",
+		NextRewardAt: 100,
+	}, nil
 }
 
 func (s *MemberService) RegistrationStatus(ctx context.Context, lineUserID, lineIDToken string) (*MemberResponse, error) {
