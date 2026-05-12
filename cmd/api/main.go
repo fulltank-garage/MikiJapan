@@ -47,6 +47,9 @@ func main() {
 
 	lineVerifier := services.NewLineVerifier(cfg)
 	richMenuService := services.NewRichMenuService(cfg)
+	for _, warning := range richMenuService.ValidateConfiguredRichMenus(context.Background()) {
+		log.Printf("rich menu configuration warning: %s", warning)
+	}
 	memberCardService, err := services.NewMemberCardImageService(cfg)
 	if err != nil {
 		log.Fatalf("load member card image service: %v", err)

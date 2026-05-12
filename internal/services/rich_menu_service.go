@@ -19,6 +19,7 @@ type RichMenuService struct {
 	memberRichMenuID   string
 	verifyRichMenuID   string
 	rejectedRichMenuID string
+	menuSyncRichMenuID string
 	verifyLiffID       string
 	endpoint           string
 	httpClient         *http.Client
@@ -31,12 +32,74 @@ func NewRichMenuService(cfg config.Config) *RichMenuService {
 		memberRichMenuID:   cfg.LineMemberRichMenuID,
 		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
 		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
+		menuSyncRichMenuID: cfg.LineMenuSyncRichMenuID,
 		verifyLiffID:       cfg.LineVerifyLiffID,
 		endpoint:           cfg.LineRichMenuEndpoint,
 		httpClient: &http.Client{
 			Timeout: 8 * time.Second,
 		},
 	}
+}
+
+func (s *RichMenuService) ValidateConfiguredRichMenus(ctx context.Context) []string {
+	configuredIDs := map[string]string{
+		"LINE_REGISTER_RICH_MENU_ID":  s.registerRichMenuID,
+		"LINE_MEMBER_RICH_MENU_ID":    s.memberRichMenuID,
+		"LINE_VERIFY_RICH_MENU_ID":    s.verifyRichMenuID,
+		"LINE_REJECTED_RICH_MENU_ID":  s.rejectedRichMenuID,
+		"LINE_MENU_SYNC_RICH_MENU_ID": s.menuSyncRichMenuID,
+	}
+
+	if s.channelAccessToken == "" {
+		return []string{"LINE_CHANNEL_ACCESS_TOKEN is empty, rich menu validation skipped"}
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.endpoint+"/richmenu/list", nil)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	req.Header.Set("Authorization", "Bearer "+s.channelAccessToken)
+
+	res, err := s.httpClient.Do(req)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
+		message, err := decodeLineError(res)
+		if err != nil {
+			return []string{err.Error()}
+		}
+		return []string{message}
+	}
+
+	var payload struct {
+		RichMenus []struct {
+			ID string `json:"richMenuId"`
+		} `json:"richmenus"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&payload); err != nil {
+		return []string{err.Error()}
+	}
+
+	availableIDs := make(map[string]struct{}, len(payload.RichMenus))
+	for _, richMenu := range payload.RichMenus {
+		availableIDs[richMenu.ID] = struct{}{}
+	}
+
+	warnings := []string{}
+	for envName, richMenuID := range configuredIDs {
+		richMenuID = strings.TrimSpace(richMenuID)
+		if richMenuID == "" {
+			continue
+		}
+		if _, ok := availableIDs[richMenuID]; !ok {
+			warnings = append(warnings, fmt.Sprintf("%s=%s is not found in LINE rich menu list", envName, richMenuID))
+		}
+	}
+
+	return warnings
 }
 
 func (s *RichMenuService) LinkRegisterRichMenu(ctx context.Context, lineUserID string) error {
