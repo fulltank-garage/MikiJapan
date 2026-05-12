@@ -104,23 +104,49 @@ function ScanIcon() {
 
 function WalletSkeleton() {
   return (
-    <div className="space-y-6" role="status">
+    <div className="space-y-4" role="status">
       <span className="sr-only">กำลังโหลดข้อมูลแต้ม</span>
-      <div className="flex items-center gap-4 px-1">
-        <div className="skeleton-shimmer size-20 rounded-full" />
-        <div className="flex-1 space-y-3">
-          <div className="skeleton-shimmer h-6 w-32" />
-          <div className="skeleton-shimmer h-9 w-full" />
+      <div className="rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="skeleton-shimmer size-16 rounded-full" />
+          <div className="flex-1 space-y-3">
+            <div className="skeleton-shimmer h-5 w-28" />
+            <div className="skeleton-shimmer h-8 w-full" />
+          </div>
         </div>
+        <div className="skeleton-shimmer mt-5 aspect-[1.62] w-full rounded-[1.25rem]" />
       </div>
-      <div className="skeleton-shimmer aspect-[1.62] w-full rounded-[2rem]" />
-      <div className="skeleton-shimmer h-20 w-full rounded-full" />
-      <div className="space-y-3 px-2">
-        <div className="skeleton-shimmer h-10 w-44" />
-        <div className="skeleton-shimmer h-4 w-full" />
-        <div className="skeleton-shimmer h-6 w-72 max-w-full" />
+      <div className="skeleton-shimmer h-16 w-full rounded-[1.25rem]" />
+      <div className="rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
+        <div className="skeleton-shimmer h-8 w-36" />
+        <div className="skeleton-shimmer mt-4 h-4 w-full" />
+        <div className="skeleton-shimmer mt-3 h-5 w-64 max-w-full" />
       </div>
     </div>
+  )
+}
+
+function AppHeader() {
+  return (
+    <header className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[color:var(--color-surface)]/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)] shadow-sm backdrop-blur">
+      <div className="mx-auto flex w-full max-w-md items-center gap-3">
+        <img
+          alt="Miki Japan"
+          className="size-10 shrink-0 rounded-full border border-[var(--color-border)] object-cover shadow-sm"
+          height="40"
+          src={mikiJapanLogo}
+          width="40"
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-[var(--color-muted)]">
+            Miki Japan
+          </p>
+          <h1 className="truncate text-lg font-semibold text-[var(--color-text)]">
+            กระเป๋าสะสมแต้ม
+          </h1>
+        </div>
+      </div>
+    </header>
   )
 }
 
@@ -184,13 +210,14 @@ function App() {
     : rewardThreshold
 
   return (
-    <main className="min-h-dvh bg-[var(--color-wallet-bg)] text-white">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-[calc(env(safe-area-inset-top)+28px)]">
+    <main className="min-h-dvh bg-[var(--color-bg)] text-[var(--color-text)]">
+      <AppHeader />
+      <section className="mx-auto flex min-h-[calc(100dvh-74px)] w-full max-w-md flex-col px-4 py-5">
         {viewStatus === 'loading' ? <WalletSkeleton /> : null}
 
         {notice && viewStatus === 'error' ? (
           <div
-            className="rounded-[2rem] bg-white px-5 py-5 text-center text-sm leading-6 text-[var(--color-error)] shadow-lg"
+            className="rounded-[1.5rem] border border-[color:var(--color-error)]/25 bg-[#fff1eb] px-5 py-5 text-center text-sm leading-6 text-[var(--color-error)] shadow-sm"
             role="status"
           >
             {notice}
@@ -198,107 +225,108 @@ function App() {
         ) : null}
 
         {wallet && viewStatus === 'ready' ? (
-          <div className="flex flex-1 flex-col">
-            <header className="flex items-center justify-between gap-4">
+          <div className="flex flex-1 flex-col pb-[calc(env(safe-area-inset-bottom)+24px)]">
+            <section className="rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
               <div className="flex min-w-0 items-center gap-4">
                 <img
                   alt={displayName}
-                  className="size-20 shrink-0 rounded-full border-2 border-white/20 object-cover shadow-lg"
+                  className="size-16 shrink-0 rounded-full border border-[var(--color-border)] object-cover shadow-sm"
                   src={lineIdentity?.linePictureUrl || mikiJapanLogo}
                 />
                 <div className="min-w-0">
-                  <p className="text-2xl font-light leading-tight text-white/90">
+                  <p className="text-sm font-medium text-[var(--color-muted)]">
                     ยินดีต้อนรับ
                   </p>
-                  <h1 className="mt-2 truncate text-3xl font-bold leading-tight text-white">
+                  <h2 className="mt-1 truncate text-2xl font-bold leading-tight text-[var(--color-text)]">
                     {displayName}
-                  </h1>
+                  </h2>
+                </div>
+              </div>
+            </section>
+
+            <section className="relative mt-4 overflow-hidden rounded-[1.75rem] border border-[var(--color-border)] bg-[var(--color-primary)] px-5 py-6 text-white shadow-lg">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,.22),transparent_34%),linear-gradient(135deg,rgba(255,255,255,.1),transparent_45%,rgba(70,41,24,.24))]" />
+              <div className="relative flex items-start justify-between gap-4">
+                <img
+                  alt="Miki Japan"
+                  className="size-24 rounded-full border-4 border-white bg-white object-cover shadow-lg"
+                  src={mikiJapanLogo}
+                />
+                <div className="flex items-center gap-3">
+                  <button
+                    aria-label="การแจ้งเตือน"
+                    className="grid size-12 place-items-center rounded-full bg-white text-[var(--color-primary-dark)] shadow-md"
+                    type="button"
+                  >
+                    <BellIcon />
+                  </button>
+                  <button
+                    aria-label="แสดง QR Code"
+                    className="grid size-12 place-items-center rounded-full bg-white text-[var(--color-primary-dark)] shadow-md"
+                    type="button"
+                  >
+                    <QrIcon />
+                  </button>
                 </div>
               </div>
 
-              <button
-                aria-label="การแจ้งเตือน"
-                className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-[var(--color-wallet-bg)] shadow-lg"
-                type="button"
-              >
-                <BellIcon />
-              </button>
-            </header>
-
-            <section className="relative mt-8 overflow-hidden rounded-[2rem] border border-white/20 bg-[var(--color-card)] px-5 py-6 shadow-2xl">
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,.35),transparent_32%),linear-gradient(135deg,rgba(255,255,255,.14),transparent_45%,rgba(70,41,24,.2))]" />
-              <div className="relative flex justify-center">
-                <img
-                  alt="Miki Japan"
-                  className="size-28 rounded-full border-4 border-white bg-white object-cover shadow-lg"
-                  src={mikiJapanLogo}
-                />
-                <button
-                  aria-label="แสดง QR Code"
-                  className="absolute right-0 top-3 grid size-16 place-items-center rounded-full bg-white text-[var(--color-card)] shadow-lg"
-                  type="button"
-                >
-                  <QrIcon />
-                </button>
-              </div>
-
-              <div className="relative mt-7 text-center">
-                <p className="text-4xl font-light tracking-wide text-white/95">
+              <div className="relative mt-6 text-center">
+                <p className="text-3xl font-light tracking-wide text-white/95">
                   Miki Japan
                 </p>
-                <p className="mt-2 text-5xl font-semibold leading-tight text-white">
+                <p className="mt-1 text-4xl font-semibold leading-tight text-white">
                   Member
                 </p>
               </div>
 
-              <div className="relative mt-7 flex items-end justify-between gap-4 text-white">
+              <div className="relative mt-6 flex items-end justify-between gap-4 text-white">
                 <div>
-                  <p className="text-lg font-semibold">Member no.</p>
-                  <p className="mt-1 text-lg font-medium tracking-wider">
+                  <p className="text-sm font-semibold text-white/85">Member no.</p>
+                  <p className="mt-1 text-base font-medium tracking-wider">
                     {getMemberNo(wallet.member.id)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-lg font-semibold">Valid till</p>
-                  <p className="mt-1 text-lg font-medium">{expiryDateLabel}</p>
+                  <p className="text-sm font-semibold text-white/85">Valid till</p>
+                  <p className="mt-1 text-base font-medium">{expiryDateLabel}</p>
                 </div>
               </div>
             </section>
 
             <button
-              className="mt-5 flex min-h-20 w-full items-center justify-center gap-4 rounded-full bg-white px-6 text-xl font-semibold tracking-wide text-[var(--color-card)] shadow-xl"
+              className="mt-4 flex min-h-16 w-full items-center justify-center gap-3 rounded-[1.25rem] bg-[var(--color-primary)] px-5 text-base font-semibold tracking-wide text-white shadow-sm transition active:scale-[0.99]"
               type="button"
             >
               <ScanIcon />
               <span>สแกน QR Code สะสมคะแนน</span>
             </button>
 
-            <section className="mt-8">
-              <p className="text-4xl font-light leading-tight text-white">
+            <section className="mt-4 rounded-[1.5rem] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
+              <p className="text-3xl font-semibold leading-tight text-[var(--color-text)]">
                 {formatter.format(wallet.available)} / {formatter.format(rewardThreshold)} คะแนน
               </p>
-              <div className="relative mt-5 h-4 rounded-full bg-black/45 shadow-inner">
+              <div className="relative mt-5 h-4 rounded-full bg-[var(--color-surface-strong)] shadow-inner">
                 <div
-                  className="h-full rounded-full bg-[var(--color-cream)] transition-[width] duration-500"
+                  className="h-full rounded-full bg-[var(--color-primary)] transition-[width] duration-500"
                   style={{ width: `${progress}%` }}
                 />
                 <img
                   alt=""
-                  className="absolute top-1/2 size-9 -translate-y-1/2 rounded-full border-2 border-[var(--color-wallet-bg)] object-cover shadow-md"
+                  className="absolute top-1/2 size-9 -translate-y-1/2 rounded-full border-2 border-[var(--color-surface)] object-cover shadow-md"
                   src={mikiJapanLogo}
                   style={{ left: `calc(${progress}% - 18px)` }}
                 />
               </div>
-              <p className="mt-7 text-xl font-semibold leading-8 text-white">
+              <p className="mt-6 text-lg font-semibold leading-8 text-[var(--color-text)]">
                 สะสมอีก {formatter.format(pointsToNextTier)} คะแนน เพื่อเลื่อนขั้นเป็นระดับ SILVER
               </p>
-              <p className="mt-3 text-base leading-7 text-white/85">
+              <p className="mt-2 text-sm leading-6 text-[var(--color-muted)]">
                 คะแนนทั้งหมดจะหมดอายุในวันที่ {expiryDateLabel}
               </p>
             </section>
           </div>
         ) : null}
-      </div>
+      </section>
     </main>
   )
 }

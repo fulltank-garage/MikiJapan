@@ -4,7 +4,7 @@
 @layer base {
   :root {
     --color-bg: #fbf7f0;
-    --color-wallet-bg: #6f452b;
+    --color-wallet-bg: #fbf7f0;
     --color-card: #a87954;
     --color-cream: #f7ead7;
     --color-surface: #fffaf3;
@@ -17,7 +17,7 @@
     --color-error: #b4543b;
 
     color: var(--color-text);
-    background: var(--color-wallet-bg);
+    background: var(--color-bg);
     font-family:
       "Noto Sans Thai", ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", sans-serif;
