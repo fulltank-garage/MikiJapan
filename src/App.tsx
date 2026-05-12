@@ -80,19 +80,6 @@ function BackIcon() {
   )
 }
 
-function CloseIcon() {
-  return (
-    <svg aria-hidden="true" className="size-6" fill="none" viewBox="0 0 24 24">
-      <path
-        d="m6 6 12 12M18 6 6 18"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-    </svg>
-  )
-}
-
 function CameraIcon() {
   return (
     <svg aria-hidden="true" className="size-5" fill="currentColor" viewBox="0 0 24 24">
@@ -236,38 +223,9 @@ function QrScannerDialog({
       role="dialog"
     >
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+18px)]">
-        <div className="grid grid-cols-[44px_1fr_44px] items-center gap-2">
-          <button
-            aria-label="ย้อนกลับ"
-            className="grid size-11 place-items-center rounded-full text-[#111]"
-            onClick={() => {
-              setIsCameraActive(false)
-              onClose()
-            }}
-            type="button"
-          >
-            <BackIcon />
-          </button>
-          <div className="min-w-0 text-center">
-            <h2 className="truncate text-lg font-semibold">Miki Japan</h2>
-            <p className="truncate text-sm text-black/35">miki-japan-point-wallet</p>
-          </div>
-          <button
-            aria-label="ปิดสแกน QR Code"
-            className="grid size-11 place-items-center rounded-full text-[#111]"
-            onClick={() => {
-              setIsCameraActive(false)
-              onClose()
-            }}
-            type="button"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-
         <button
           aria-label="ย้อนกลับ"
-          className="mt-7 grid size-12 place-items-center rounded-full bg-[#222] text-white shadow-md"
+          className="mt-4 grid size-12 place-items-center rounded-full bg-[#222] text-white shadow-md"
           onClick={() => {
             setIsCameraActive(false)
             onClose()
@@ -278,7 +236,7 @@ function QrScannerDialog({
         </button>
 
         <div className="flex flex-1 flex-col items-center">
-          <h1 className="mt-14 text-center text-4xl font-medium tracking-wide">
+          <h1 className="mt-20 text-center text-4xl font-medium tracking-wide">
             สแกน QR Code
           </h1>
 
