@@ -44,6 +44,7 @@ type Config struct {
 	LineVerifyRichMenuID   string
 	LineRejectedRichMenuID string
 	LineMenuSyncRichMenuID string
+	LinePointWalletMenuID  string
 	LineVerifyLiffID       string
 	LineRichMenuEndpoint   string
 	RequireLineIDToken     bool
@@ -94,6 +95,7 @@ func Load() Config {
 		LineVerifyRichMenuID:   getenv("LINE_VERIFY_RICH_MENU_ID", ""),
 		LineRejectedRichMenuID: getenv("LINE_REJECTED_RICH_MENU_ID", ""),
 		LineMenuSyncRichMenuID: getenv("LINE_MENU_SYNC_RICH_MENU_ID", ""),
+		LinePointWalletMenuID:  getenv("LINE_POINT_WALLET_RICH_MENU_ID", ""),
 		LineVerifyLiffID:       getenv("LINE_VERIFY_LIFF_ID", ""),
 		LineRichMenuEndpoint:   strings.TrimRight(getenv("LINE_RICH_MENU_ENDPOINT", "https://api.line.me/v2/bot"), "/"),
 		RequireLineIDToken:     envBool("REQUIRE_LINE_ID_TOKEN", false),

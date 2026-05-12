@@ -20,6 +20,7 @@ type RichMenuService struct {
 	verifyRichMenuID   string
 	rejectedRichMenuID string
 	menuSyncRichMenuID string
+	pointWalletMenuID  string
 	verifyLiffID       string
 	endpoint           string
 	httpClient         *http.Client
@@ -33,6 +34,7 @@ func NewRichMenuService(cfg config.Config) *RichMenuService {
 		verifyRichMenuID:   cfg.LineVerifyRichMenuID,
 		rejectedRichMenuID: cfg.LineRejectedRichMenuID,
 		menuSyncRichMenuID: cfg.LineMenuSyncRichMenuID,
+		pointWalletMenuID:  cfg.LinePointWalletMenuID,
 		verifyLiffID:       cfg.LineVerifyLiffID,
 		endpoint:           cfg.LineRichMenuEndpoint,
 		httpClient: &http.Client{
@@ -43,11 +45,12 @@ func NewRichMenuService(cfg config.Config) *RichMenuService {
 
 func (s *RichMenuService) ValidateConfiguredRichMenus(ctx context.Context) []string {
 	configuredIDs := map[string]string{
-		"LINE_REGISTER_RICH_MENU_ID":  s.registerRichMenuID,
-		"LINE_MEMBER_RICH_MENU_ID":    s.memberRichMenuID,
-		"LINE_VERIFY_RICH_MENU_ID":    s.verifyRichMenuID,
-		"LINE_REJECTED_RICH_MENU_ID":  s.rejectedRichMenuID,
-		"LINE_MENU_SYNC_RICH_MENU_ID": s.menuSyncRichMenuID,
+		"LINE_REGISTER_RICH_MENU_ID":     s.registerRichMenuID,
+		"LINE_MEMBER_RICH_MENU_ID":       s.memberRichMenuID,
+		"LINE_VERIFY_RICH_MENU_ID":       s.verifyRichMenuID,
+		"LINE_REJECTED_RICH_MENU_ID":     s.rejectedRichMenuID,
+		"LINE_MENU_SYNC_RICH_MENU_ID":    s.menuSyncRichMenuID,
+		"LINE_POINT_WALLET_RICH_MENU_ID": s.pointWalletMenuID,
 	}
 
 	if s.channelAccessToken == "" {
