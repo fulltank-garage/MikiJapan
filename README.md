@@ -21,6 +21,9 @@ infra/
 Install frontend dependencies:
 
 ```bash
+cd apps/customer
+npm install
+cd ..\admin
 npm install
 ```
 
@@ -33,19 +36,22 @@ docker compose up -d postgres redis
 Run the customer LIFF app:
 
 ```bash
-npm run dev:customer
+cd apps/customer
+npm run dev
 ```
 
 Run the admin dashboard:
 
 ```bash
-npm run dev:admin
+cd apps/admin
+npm run dev
 ```
 
 Run the API:
 
 ```bash
-npm run dev:api
+cd apps/api
+go run ./cmd/api
 ```
 
 ## Environment Files
@@ -61,7 +67,10 @@ copy apps\api\.env.example apps\api\.env
 ## Build and Test
 
 ```bash
-npm run build:customer
-npm run build:admin
-npm run test:api
+cd apps/customer
+npm run build
+cd ..\admin
+npm run build
+cd ..\api
+go test ./...
 ```
