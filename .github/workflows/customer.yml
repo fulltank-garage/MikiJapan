@@ -1,0 +1,30 @@
+name: Customer
+
+on:
+  push:
+    paths:
+      - "apps/customer/**"
+      - "packages/**"
+      - ".github/workflows/customer.yml"
+  pull_request:
+    paths:
+      - "apps/customer/**"
+      - "packages/**"
+      - ".github/workflows/customer.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/customer/package-lock.json
+      - run: npm ci
+        working-directory: apps/customer
+      - run: npm run lint
+        working-directory: apps/customer
+      - run: npm run build
+        working-directory: apps/customer

@@ -1,0 +1,19 @@
+{
+  "name": "mikijapan",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/customer",
+    "apps/admin"
+  ],
+  "scripts": {
+    "dev:customer": "npm run dev --workspace apps/customer",
+    "build:customer": "npm run build --workspace apps/customer",
+    "lint:customer": "npm run lint --workspace apps/customer",
+    "dev:admin": "npm run dev --workspace apps/admin",
+    "build:admin": "npm run build --workspace apps/admin",
+    "lint:admin": "npm run lint --workspace apps/admin",
+    "dev:api": "cd apps/api && go run ./cmd/api",
+    "test:api": "cd apps/api && go test ./..."
+  }
+}

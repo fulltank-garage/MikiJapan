@@ -1,1 +1,0 @@
-# MikiJapan PointWallet
