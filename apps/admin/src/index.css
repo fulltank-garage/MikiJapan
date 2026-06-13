@@ -1,0 +1,84 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap");
+@import "tailwindcss";
+
+:root {
+  color: #3f2e23;
+  background: #fbf6f0;
+  font-family:
+    "Noto Sans Thai", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  position: relative;
+  width: 100%;
+  min-width: 320px;
+  max-width: 100vw;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  background:
+    linear-gradient(180deg, rgba(251, 246, 240, 0.94), #f4e7d9 44rem),
+    #fbf6f0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f1dfcd 0%,
+    #fff8f1 45%,
+    #f1dfcd 100%
+  );
+  background-size: 220% 100%;
+  border-radius: 1rem;
+  animation: miki-admin-skeleton 1.35s ease-in-out infinite;
+}
+
+@keyframes miki-admin-skeleton {
+  0% {
+    background-position: 120% 0;
+  }
+
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+#root {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100vh;
+  overflow-x: clip;
+}
