@@ -1,0 +1,80 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap");
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-bg: #fbf7f0;
+    --color-wallet-bg: #fbf7f0;
+    --color-card: #a87954;
+    --color-cream: #f7ead7;
+    --color-surface: #fffaf3;
+    --color-surface-strong: #f7e9d8;
+    --color-border: #ead8c4;
+    --color-primary: #9a704d;
+    --color-primary-dark: #765236;
+    --color-text: #4b3527;
+    --color-muted: #8a705b;
+    --color-error: #b4543b;
+
+    color: var(--color-text);
+    background: var(--color-bg);
+    font-family:
+      "Noto Sans Thai", ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    min-height: 100dvh;
+    min-width: 320px;
+    margin: 0;
+    overscroll-behavior-y: none;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      #f1dfcd 0%,
+      #fff8f1 45%,
+      #f1dfcd 100%
+    );
+    background-size: 220% 100%;
+    border-radius: 1rem;
+    animation: miki-profile-skeleton 1.35s ease-in-out infinite;
+  }
+}
+
+@keyframes miki-profile-skeleton {
+  0% {
+    background-position: 120% 0;
+  }
+
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
